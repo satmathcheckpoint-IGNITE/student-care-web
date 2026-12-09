@@ -3,29 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Student Care</title>
+  <title>Check Point</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="bar"><strong>Student Care</strong><button id="logout" class="secondary" hidden>ออกจากระบบ</button></header>
+  <header class="bar">
+    <div class="wordmark"><span class="brand-icon" aria-hidden="true"></span><strong>Check Point</strong></div>
+    <button id="logout" class="secondary" hidden>ออกจากระบบ</button>
+  </header>
   <main>
     <p id="notice" role="status" aria-live="polite"></p>
-    <section id="login" class="card" hidden>
-      <h1>เข้าสู่ระบบ</h1>
-      <form id="login-form">
-        <label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
-        <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
-        <button>เข้าสู่ระบบ</button>
-      </form>
-      <details>
-        <summary>สมัครบัญชีนักเรียน</summary>
-        <form id="register-form">
+    <section id="login" class="access-panel" hidden>
+      <div class="access-intro">
+        <h1>ระบบนัดหมาย<br>นักเรียน</h1>
+        <div class="checkpoint-art" aria-hidden="true"><span class="brand-icon"></span></div>
+      </div>
+      <div class="access-content">
+        <div class="mode-switch" role="group" aria-label="เลือกวิธีเข้าใช้งาน">
+          <button id="show-login" type="button" aria-controls="login-form" aria-pressed="true">เข้าสู่ระบบ</button>
+          <button id="show-register" type="button" aria-controls="register-form" aria-pressed="false">สมัครบัญชี</button>
+        </div>
+        <h2 id="access-title">เข้าสู่ระบบ</h2>
+        <p id="access-help">ใช้อีเมลและรหัสผ่านของบัญชี Check Point</p>
+        <form id="login-form">
+          <label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
+          <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
+          <button>เข้าสู่ระบบ</button>
+        </form>
+        <form id="register-form" hidden>
           <label>รหัสนักเรียน<input name="student_code" autocomplete="off" maxlength="100" required></label>
           <label>อีเมลที่ลงทะเบียนเรียน<input name="email" type="email" autocomplete="username" required></label>
           <label>ตั้งรหัสผ่าน<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
           <button>สมัครบัญชี</button>
         </form>
-      </details>
+      </div>
     </section>
     <section id="claim" class="card" hidden>
       <h2>ยืนยันรหัสนักเรียน</h2>

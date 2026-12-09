@@ -2,6 +2,7 @@ import { projectUrl, publishableKey } from './config.js';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
+const registerForm = byId('register-form');
 const form = byId('appointment-form');
 const list = byId('appointments');
 const dateFormat = new Intl.DateTimeFormat('th-TH', {
@@ -180,7 +181,22 @@ loginForm.addEventListener('submit', async (event) => {
   }
 });
 
-byId('register-form').addEventListener('submit', async (event) => {
+function showAccessMode(register) {
+  loginForm.hidden = register;
+  registerForm.hidden = !register;
+  byId('show-login').setAttribute('aria-pressed', String(!register));
+  byId('show-register').setAttribute('aria-pressed', String(register));
+  byId('access-title').textContent = register ? 'สมัครบัญชีนักเรียน' : 'เข้าสู่ระบบ';
+  byId('access-help').textContent = register
+    ? 'ใช้รหัสนักเรียนและอีเมลที่ลงทะเบียนเรียน'
+    : 'ใช้อีเมลและรหัสผ่านของบัญชี Check Point';
+  notify('');
+}
+
+byId('show-login').addEventListener('click', () => showAccessMode(false));
+byId('show-register').addEventListener('click', () => showAccessMode(true));
+
+registerForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const registration = event.currentTarget;
   const values = new FormData(registration);
@@ -198,7 +214,10 @@ byId('register-form').addEventListener('submit', async (event) => {
     if (error) throw error;
     registration.reset();
     if (data.session) await showSession(data.user);
-    else notify('กรุณาตรวจอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ');
+    else {
+      showAccessMode(false);
+      notify('กรุณาตรวจอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ');
+    }
   } catch {
     notify('สมัครบัญชีไม่สำเร็จ กรุณาตรวจอีเมลและรหัสผ่านแล้วลองใหม่');
   } finally {

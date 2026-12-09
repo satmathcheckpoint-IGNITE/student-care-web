@@ -1,32 +1,110 @@
-:root { font-family: system-ui, sans-serif; color: #193432; background: #f2f6f4; }
+:root {
+  font-family: "Noto Sans Thai", system-ui, sans-serif;
+  color: #171d32;
+  background: #f3f4f8;
+  --navy: #191e36;
+  --lime: #d9f574;
+  --line: #dce0ea;
+  --muted: #555f74;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
-.bar { display: flex; justify-content: space-between; align-items: center; padding: 1rem max(5vw, 1rem); background: #143e39; color: white; min-height: 64px; }
-main { max-width: 1100px; margin: auto; padding: 1.5rem 1rem 3rem; }
-h1, h2 { margin: 0 0 .7rem; }
-h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
-h2 { font-size: 1.2rem; }
-.card { background: white; border: 1px solid #dce8e3; border-radius: 16px; padding: clamp(1rem, 3vw, 1.6rem); }
-#login { max-width: 430px; margin: 2rem auto; }
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: .85rem max(5vw, 1rem);
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.wordmark { display: flex; align-items: center; gap: .65rem; font-size: 1.3rem; letter-spacing: -.035em; }
+.brand-icon { display: grid; place-items: center; width: 2rem; aspect-ratio: 1; border-radius: .55rem; background: var(--lime); color: var(--navy); }
+.brand-icon::before {
+  content: "";
+  width: 34%;
+  height: 18%;
+  border: solid currentColor;
+  border-width: 0 0 .18rem .18rem;
+  transform: translateY(-12%) rotate(-45deg);
+}
+main { max-width: 1120px; margin: auto; padding: 1.75rem 1rem 3rem; }
+h1, h2 { margin: 0 0 .65rem; line-height: 1.22; }
+h1 { font-size: clamp(1.85rem, 4vw, 2.7rem); }
+h2 { font-size: 1.25rem; }
+.access-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.07fr);
+  width: min(100%, 900px);
+  margin: clamp(1rem, 5vw, 4rem) auto 0;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 18px 55px #18204015;
+}
+.access-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(1.5rem, 5vw, 3.25rem);
+  background: var(--navy);
+  color: white;
+}
+.access-intro h1 { font-size: clamp(2rem, 4.8vw, 3.55rem); letter-spacing: -.035em; }
+.checkpoint-art {
+  display: grid;
+  place-items: center;
+  width: min(100%, 236px);
+  aspect-ratio: 1;
+  align-self: center;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 22px, #ffffff24 23px 24px);
+}
+.checkpoint-art .brand-icon { width: 39%; border-radius: 24%; transform: rotate(-10deg); }
+.checkpoint-art .brand-icon::before { border-width: 0 0 .46rem .46rem; }
+.access-content { padding: clamp(1.35rem, 5vw, 3rem); }
+.access-content h2 { font-size: clamp(1.55rem, 3vw, 2rem); }
+#access-help { margin: 0 0 1.45rem; color: var(--muted); }
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .25rem;
+  margin-bottom: 1.65rem;
+  padding: .25rem;
+  background: #eef0f5;
+  border-radius: 12px;
+}
+.mode-switch button { border-color: transparent; background: transparent; color: var(--muted); box-shadow: none; padding-inline: .25rem; }
+.mode-switch button[aria-pressed="true"] { background: white; color: var(--navy); box-shadow: 0 1px 4px #18204020; }
+.card { background: white; border: 1px solid var(--line); border-radius: 18px; padding: clamp(1.1rem, 3vw, 1.7rem); }
+#claim { max-width: 450px; margin: 2rem auto; }
 #layout { display: grid; gap: 1rem; align-items: start; }
 #layout.admin { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-form, label { display: grid; gap: .45rem; }
-form { gap: 1rem; }
-details { margin-top: 1.25rem; }
-details form { margin-top: 1rem; }
-summary { cursor: pointer; color: #126858; }
-input, select, button { font: inherit; border-radius: 8px; }
-input, select { border: 1px solid #a8bdb6; padding: .6rem; min-width: 0; width: 100%; background: white; color: inherit; }
-button { padding: .55rem .85rem; border: 1px solid transparent; background: #126858; color: white; cursor: pointer; }
-button.secondary { background: white; color: #17554c; border-color: #a8bdb6; }
+form, label { display: grid; gap: .42rem; }
+form { gap: 1.05rem; }
+label { font-size: .94rem; font-weight: 600; }
+input, select, button { min-height: 44px; font: inherit; border-radius: 10px; }
+input, select { width: 100%; min-width: 0; padding: .6rem .8rem; border: 1px solid #bfc6d6; background: white; color: inherit; font-size: 1rem; font-weight: 400; }
+button { padding: .6rem .95rem; border: 1px solid transparent; background: var(--navy); color: white; font-weight: 700; cursor: pointer; }
+.access-content form button { min-height: 48px; margin-top: .25rem; background: var(--lime); color: var(--navy); }
+button.secondary { background: white; color: var(--navy); border-color: #bfc6d6; }
+button:not(:disabled):hover { filter: brightness(.94); }
 button:disabled { opacity: .6; cursor: wait; }
-:focus-visible { outline: 3px solid #378df0; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #4467d0; outline-offset: 2px; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.muted { color: #4e6964; }
+.muted { color: var(--muted); }
 #notice:empty { display: none; }
-#notice { padding: .75rem; background: #e4eeff; border-radius: 8px; }
+#notice { margin: .5rem auto 1rem; max-width: 900px; padding: .8rem 1rem; background: #e9edff; border-radius: 10px; }
 #appointments { list-style: none; padding: 0; margin: 0; }
-#appointments li { padding: 1rem 0; border-top: 1px solid #dce8e3; overflow-wrap: anywhere; }
+#appointments li { padding: 1rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #appointments p { margin: .35rem 0; white-space: pre-line; }
-@media (max-width: 720px) { #layout.admin { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  #layout.admin, .access-panel { grid-template-columns: 1fr; }
+  .access-panel { max-width: 490px; margin-top: .5rem; }
+  .access-intro { padding-block: 1.4rem; }
+  .access-intro h1 { margin: 0; font-size: clamp(1.35rem, 5vw, 1.7rem); }
+  .access-intro br, .checkpoint-art { display: none; }
+}
