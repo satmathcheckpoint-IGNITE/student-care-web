@@ -117,6 +117,8 @@ button:disabled { opacity: .6; cursor: wait; }
 #calendar-day-details p { margin: .35rem 0; }
 #calendar-day-details article { padding: .65rem; margin-top: .5rem; border-radius: 7px; background: white; border-left: 3px solid #9fbd41; overflow-wrap: anywhere; }
 .calendar-lesson { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; }
+.booking-mode-form { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; margin-top: .65rem; }
+.booking-mode-form label { width: min(100%, 260px); }
 .calendar-details { white-space: pre-line; }
 .calendar-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .calendar-quota { margin: .35rem 0; color: #38486b; font-size: .9rem; font-weight: 700; }

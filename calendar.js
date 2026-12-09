@@ -4,6 +4,7 @@ const BANGKOK_OFFSET = 7 * HOUR;
 const monthLabel = new Intl.DateTimeFormat('th-TH-u-ca-gregory', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 const dayLabel = new Intl.DateTimeFormat('th-TH', { timeZone: 'UTC', weekday: 'long' });
 const byId = (id) => document.getElementById(id);
+const modeLabels = { onsite: 'Onsite', online: 'Online' };
 
 function firstOfMonth(date, offset = 0) {
   const value = new Date(date);
@@ -81,10 +82,10 @@ export function createCalendar(db) {
     editor.scrollIntoView({ block: 'nearest' });
   }
 
-  async function book(slot, control) {
+  async function book(slot, mode, control) {
     const owner = user;
     control.disabled = true;
-    const { data, error } = await db.rpc('book_calendar_slot', { p_slot_id: slot.id });
+    const { data, error } = await db.rpc('book_calendar_slot', { p_slot_id: slot.id, p_mode: mode });
     if (owner !== user) return;
     const message = {
       booked: 'จองที่นั่งสำเร็จ',
@@ -92,6 +93,7 @@ export function createCalendar(db) {
       full: 'ที่นั่งของวันนี้เต็มแล้ว',
       closed: 'รอบนี้ปิดรับจองแล้ว',
       not_eligible: 'บัญชีนี้ยังไม่มีสิทธิ์จอง',
+      mode_required: 'กรุณาเลือกรูปแบบการเรียนก่อนจอง',
     };
     await load();
     if (owner === user) status.textContent = error
@@ -109,7 +111,7 @@ export function createCalendar(db) {
     const monthEnd = firstOfMonth(month, 1);
     const requests = [];
     for (let start = month; start < monthEnd; start += 7 * DAY) {
-      requests.push(db.rpc('calendar_booking_week', {
+      requests.push(db.rpc('calendar_booking_modes', {
         p_start: new Date(start - BANGKOK_OFFSET).toISOString(),
         p_end: new Date(Math.min(start + 7 * DAY, monthEnd) - BANGKOK_OFFSET).toISOString(),
       }));
@@ -174,9 +176,11 @@ export function createCalendar(db) {
         const names = add(details, 'details', '');
         names.className = 'calendar-roster';
         add(names, 'summary', 'รายชื่อผู้จอง');
-        if (summary.day_names.length) {
+        if (summary.day_bookings.length) {
           const roster = add(names, 'ol', '');
-          for (const name of summary.day_names) add(roster, 'li', name);
+          for (const booking of summary.day_bookings) {
+            add(roster, 'li', booking.name + ' · ' + (modeLabels[booking.mode] || 'ยังไม่ระบุรูปแบบ'));
+          }
         } else {
           add(names, 'p', 'ยังไม่มีผู้จอง').className = 'muted';
         }
@@ -203,12 +207,22 @@ export function createCalendar(db) {
         control.setAttribute('aria-label', 'แก้ไข ' + slot.lesson_title + ' ' + heading.textContent);
         control.addEventListener('click', () => edit(slot));
       } else if (slot.booked_by_me) {
-        add(item, 'p', 'คุณจองรอบนี้แล้ว').className = 'calendar-quota';
+        const mode = modeLabels[slot.my_mode];
+        add(item, 'p', 'คุณจองรอบนี้แล้ว' + (mode ? ' · ' + mode : '')).className = 'calendar-quota';
       } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < 20) {
-        const control = add(item, 'button', 'จองที่นั่ง');
-        control.type = 'button';
-        control.className = 'calendar-edit';
-        control.addEventListener('click', () => book(slot, control));
+        const bookingForm = add(item, 'form', '');
+        bookingForm.className = 'booking-mode-form';
+        const label = add(bookingForm, 'label', 'รูปแบบการเรียน');
+        const mode = add(label, 'select', '');
+        mode.required = true;
+        mode.add(new Option('เลือก Onsite หรือ Online', ''));
+        for (const [value, text] of Object.entries(modeLabels)) mode.add(new Option(text, value));
+        const control = add(bookingForm, 'button', 'จองที่นั่ง');
+        control.type = 'submit';
+        bookingForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          book(slot, mode.value, control);
+        });
       } else if (slot.day_booked_by_me) {
         add(item, 'p', 'คุณจองอีกช่วงของวันนี้แล้ว');
       }
