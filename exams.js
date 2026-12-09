@@ -82,7 +82,43 @@ export function createExams(db) {
       return;
     }
     message.textContent = result.data.length ? '' : 'ยังไม่มีชุดข้อสอบ';
-    for (const exam of result.data) add(list, 'li', exam.title + ' · ' + exam.question_count + ' ข้อ');
+    for (const exam of result.data) {
+      const row = add(list, 'li');
+      add(row, 'span', exam.title + ' · ' + exam.question_count + ' ข้อ ');
+      const copy = add(row, 'button', 'ทำสำเนา');
+      copy.type = 'button';
+      copy.className = 'secondary';
+      copy.setAttribute('aria-label', 'ทำสำเนา ' + exam.title);
+      copy.addEventListener('click', async () => {
+        const hasDraft = author.elements.title.value.trim() || draft.some(q =>
+          q.prompt.value.trim() || q.choices.some(c => c.value.trim()) || q.correct.value !== '');
+        if (hasDraft && !window.confirm('แทนที่แบบร่างที่ยังไม่ได้บันทึกด้วยสำเนาชุดนี้หรือไม่?')) return;
+        copy.disabled = true;
+        const { data, error } = await db.rpc('admin_exam_copy_source', { p_exam_id: exam.id });
+        copy.disabled = false;
+        if (owner !== user) return;
+        if (error || !data) {
+          message.textContent = 'โหลดชุดข้อสอบสำหรับทำสำเนาไม่สำเร็จ';
+          return;
+        }
+        author.reset();
+        questions.replaceChildren();
+        draft = [];
+        for (const question of data) {
+          addQuestion();
+          const entry = draft.at(-1);
+          entry.prompt.value = question.prompt;
+          entry.choices.forEach((choice, index) => { choice.value = question.choices[index]; });
+          entry.correct.value = String(question.correct);
+        }
+        const title = author.elements.title;
+        const prefix = 'สำเนา ';
+        title.value = prefix + exam.title.slice(0, title.maxLength - prefix.length);
+        message.textContent = 'แก้ไขสำเนาแล้วกดบันทึกชุดข้อสอบ';
+        title.focus();
+        title.select();
+      });
+    }
   }
 
   addButton.addEventListener('click', addQuestion);
@@ -214,7 +250,7 @@ export function createExams(db) {
       const admin = user.role === 'admin';
       body.replaceChildren();
       status.textContent = 'กำลังโหลด…';
-      byId('exam-dialog-title').textContent = admin ? 'ผูกชุดข้อสอบกับรอบ' : 'ข้อสอบก่อนเรียน';
+      byId('exam-dialog-title').textContent = admin ? 'ผูกชุดข้อสอบกับรอบ' : 'ข้อสอบ';
       if (!dialog.open) dialog.showModal();
       const [exam, sets] = await Promise.all([
         db.rpc('slot_exam', { p_slot_id: slot.id }),

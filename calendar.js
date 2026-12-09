@@ -273,7 +273,7 @@ export function createCalendar(db, openExam) {
         add(item, 'p', 'คุณจองอีกช่วงของวันนี้แล้ว');
       }
       if (user.role === 'admin' || slot.booked_by_me) {
-        const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : 'ข้อสอบก่อนเรียน');
+        const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : 'ข้อสอบ');
         exam.type = 'button';
         exam.className = 'secondary calendar-exam';
         exam.addEventListener('click', () => openExam(slot));
