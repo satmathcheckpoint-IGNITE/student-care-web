@@ -2,7 +2,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
 const weekLabel = new Intl.DateTimeFormat('th-TH', { timeZone: 'UTC', dateStyle: 'medium' });
-const dayLabel = new Intl.DateTimeFormat('th-TH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+const dayLabel = new Intl.DateTimeFormat('th-TH', { timeZone: 'UTC', weekday: 'short' });
 const byId = (id) => document.getElementById(id);
 
 function startOfWeek(instant) {
@@ -12,7 +12,18 @@ function startOfWeek(instant) {
 }
 
 function localInput(instant) {
-  return new Date(Date.parse(instant) + BANGKOK_OFFSET).toISOString().slice(0, 16);
+  return new Date(new Date(instant).getTime() + BANGKOK_OFFSET).toISOString().slice(0, 19);
+}
+
+function dateText(isoDate) {
+  return isoDate.slice(0, 10).split('-').reverse().join('/');
+}
+
+function parseTime(day, time) {
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(day) || !/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(time)) return NaN;
+  const iso = day.split('/').reverse().join('-');
+  const instant = Date.parse(iso + 'T' + time + '+07:00');
+  return Number.isFinite(instant) && localInput(instant).startsWith(iso) ? instant : NaN;
 }
 
 function add(parent, tag, text) {
@@ -37,14 +48,16 @@ export function createCalendar(db) {
   function resetEditor() {
     editing = null;
     form.reset();
+    form.elements.booking_date.value = dateText(localInput(Date.now()));
     reset.hidden = true;
-    byId('calendar-editor-title').textContent = 'เพิ่มช่วงเวลาว่าง';
+    byId('calendar-editor-title').textContent = 'เปิดรอบจอง';
   }
 
   function edit(slot) {
     editing = slot.id;
-    form.elements.starts_at.value = localInput(slot.starts_at);
-    form.elements.ends_at.value = localInput(slot.ends_at);
+    form.elements.booking_date.value = dateText(localInput(slot.starts_at));
+    form.elements.start_time.value = localInput(slot.starts_at).slice(11);
+    form.elements.end_time.value = localInput(slot.ends_at).slice(11);
     form.elements.lesson_title.value = slot.lesson_title;
     form.elements.lesson_details.value = slot.lesson_details;
     form.elements.is_open.checked = slot.is_open;
@@ -53,6 +66,24 @@ export function createCalendar(db) {
     editor.open = true;
     form.elements.lesson_title.focus();
     editor.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function book(slot, control) {
+    const owner = user;
+    control.disabled = true;
+    const { data, error } = await db.rpc('book_calendar_slot', { p_slot_id: slot.id });
+    if (owner !== user) return;
+    const message = {
+      booked: 'จองที่นั่งสำเร็จ',
+      already_booked: 'คุณจองรอบเรียนในวันนี้แล้ว',
+      full: 'ที่นั่งของวันนี้เต็มแล้ว',
+      closed: 'รอบนี้ปิดรับจองแล้ว',
+      not_eligible: 'บัญชีนี้ยังไม่มีสิทธิ์จอง',
+    };
+    await load();
+    if (owner === user) status.textContent = error
+      ? 'จองไม่สำเร็จ กรุณาตรวจสถานะแล้วลองใหม่'
+      : message[data] || 'ตรวจสถานะการจองไม่สำเร็จ';
   }
 
   async function load() {
@@ -64,9 +95,7 @@ export function createCalendar(db) {
     status.textContent = 'กำลังโหลดช่วงเวลา…';
     const start = new Date(week - BANGKOK_OFFSET).toISOString();
     const end = new Date(week + 7 * DAY - BANGKOK_OFFSET).toISOString();
-    const { data, error } = await db.from('calendar_slots')
-      .select('id,starts_at,ends_at,lesson_title,lesson_details,is_open')
-      .gte('starts_at', start).lt('starts_at', end).order('starts_at');
+    const { data, error } = await db.rpc('calendar_booking_week', { p_start: start, p_end: end });
     if (version !== request) return;
     if (error) {
       status.textContent = 'โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่';
@@ -77,16 +106,31 @@ export function createCalendar(db) {
       const date = visibleWeek + index * DAY;
       const dateKey = new Date(date).toISOString().slice(0, 10);
       const day = add(days, 'section', '');
-      const heading = add(day, 'h4', dayLabel.format(date));
+      const heading = add(day, 'h4', dayLabel.format(date) + ' ' + dateText(dateKey));
       const slots = data.filter(slot => localInput(slot.starts_at).startsWith(dateKey));
       if (!slots.length) add(day, 'p', '—').className = 'muted calendar-empty';
+      const summary = slots[0];
+      if (summary) {
+        add(day, 'p', summary.day_count + '/20 จองแล้ว').className = 'calendar-quota';
+        if (user.role === 'admin') {
+          const names = add(day, 'details', '');
+          names.className = 'calendar-roster';
+          add(names, 'summary', 'รายชื่อผู้จอง');
+          if (summary.day_names.length) {
+            const roster = add(names, 'ol', '');
+            for (const name of summary.day_names) add(roster, 'li', name);
+          } else {
+            add(names, 'p', 'ยังไม่มีผู้จอง').className = 'muted';
+          }
+        }
+      }
       for (const slot of slots) {
         const item = add(day, 'article', '');
         const starts = localInput(slot.starts_at);
         const ends = localInput(slot.ends_at);
         const endLabel = starts.slice(0, 10) === ends.slice(0, 10)
           ? ends.slice(11)
-          : weekLabel.format(Date.parse(ends.slice(0, 10))) + ' ' + ends.slice(11);
+          : dateText(ends) + ' ' + ends.slice(11);
         add(item, 'p', starts.slice(11) + '–' + endLabel).className = 'calendar-time';
         add(item, 'strong', slot.lesson_title);
         if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
@@ -97,6 +141,15 @@ export function createCalendar(db) {
           control.className = 'secondary calendar-edit';
           control.setAttribute('aria-label', 'แก้ไข ' + slot.lesson_title + ' ' + heading.textContent);
           control.addEventListener('click', () => edit(slot));
+        } else if (slot.booked_by_me) {
+          add(item, 'p', 'คุณจองรอบนี้แล้ว').className = 'calendar-quota';
+        } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < 20) {
+          const control = add(item, 'button', 'จองที่นั่ง');
+          control.type = 'button';
+          control.className = 'calendar-edit';
+          control.addEventListener('click', () => book(slot, control));
+        } else if (slot.day_booked_by_me) {
+          add(item, 'p', 'คุณจองอีกช่วงของวันนี้แล้ว');
         }
       }
     }
@@ -115,11 +168,12 @@ export function createCalendar(db) {
     event.preventDefault();
     if (user?.role !== 'admin') return;
     const owner = user;
-    const start = Date.parse(form.elements.starts_at.value + ':00+07:00');
-    const end = Date.parse(form.elements.ends_at.value + ':00+07:00');
+    const day = form.elements.booking_date.value.trim();
+    const start = parseTime(day, form.elements.start_time.value.trim());
+    const end = parseTime(day, form.elements.end_time.value.trim());
     const title = form.elements.lesson_title.value.trim();
     if (!(end > start) || !title) {
-      status.textContent = 'กรุณาระบุหัวข้อและเลือกเวลาสิ้นสุดหลังเวลาเริ่ม';
+      status.textContent = 'กรุณากรอกวันที่ DD/MM/YYYY เวลา HH:MM:SS และระบุหัวข้อ โดยเวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม';
       return;
     }
     const values = {
@@ -137,7 +191,9 @@ export function createCalendar(db) {
         : await table.insert(values);
       if (user !== owner) return;
       if (error) {
-        status.textContent = error.code === '23P01'
+        status.textContent = error.message === 'booked_day_cannot_change'
+          ? 'รอบนี้มีผู้จองแล้ว จึงย้ายไปวันอื่นไม่ได้'
+          : error.code === '23P01'
           ? 'ช่วงเวลานี้ซ้อนกับช่วงเวลาที่เปิดอยู่ กรุณาเลือกเวลาใหม่'
           : 'บันทึกช่วงเวลาไม่สำเร็จ กรุณาลองใหม่';
         return;

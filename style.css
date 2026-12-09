@@ -81,8 +81,6 @@ h2 { font-size: 1.25rem; }
 .mode-switch button[aria-pressed="true"] { background: white; color: var(--navy); box-shadow: 0 1px 4px #18204020; }
 .card { background: white; border: 1px solid var(--line); border-radius: 18px; padding: clamp(1.1rem, 3vw, 1.7rem); }
 #claim { max-width: 450px; margin: 2rem auto; }
-#layout { display: grid; gap: 1rem; align-items: start; }
-#layout.admin { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 form, label { display: grid; gap: .42rem; }
 form { gap: 1.05rem; }
 label { font-size: .94rem; font-weight: 600; }
@@ -101,13 +99,13 @@ button:disabled { opacity: .6; cursor: wait; }
 #appointments { list-style: none; padding: 0; margin: 0; }
 #appointments li { padding: 1rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #appointments p { margin: .35rem 0; white-space: pre-line; }
-#calendar { margin-top: 1rem; }
+#calendar, #legacy-appointments { margin-top: 1rem; }
 .calendar-heading { display: flex; align-items: start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .calendar-heading p { margin: .2rem 0; }
 #calendar-week { font-size: 1rem; margin: 1rem 0 .65rem; }
 #calendar-status:empty { display: none; }
 #calendar-status { color: var(--muted); }
-#calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .45rem; padding-bottom: .75rem; }
+#calendar-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; padding-bottom: .75rem; }
 #calendar-days section { min-width: 0; padding: .55rem; background: #f3f4f8; border-radius: 10px; }
 #calendar-days h4 { margin: 0 0 .5rem; font-size: .88rem; }
 #calendar-days article { padding: .5rem; margin-top: .45rem; border-radius: 7px; background: white; border-left: 3px solid #9fbd41; overflow-wrap: anywhere; }
@@ -115,6 +113,10 @@ button:disabled { opacity: .6; cursor: wait; }
 .calendar-details { white-space: pre-line; }
 .calendar-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .calendar-empty { margin: 0; }
+.calendar-quota { margin: .35rem 0; color: #38486b; font-size: .9rem; font-weight: 700; }
+.calendar-roster { font-size: .86rem; }
+.calendar-roster summary { cursor: pointer; }
+.calendar-roster ol { padding-inline-start: 1.4rem; overflow-wrap: anywhere; }
 .calendar-edit { margin-top: .35rem; min-height: 34px; font-size: .8rem; padding: .2rem .5rem; }
 #calendar-editor { margin-top: .6rem; border-top: 1px solid var(--line); padding-top: .85rem; }
 #calendar-editor summary { cursor: pointer; font-weight: 700; }
@@ -123,10 +125,10 @@ button:disabled { opacity: .6; cursor: wait; }
 .calendar-open { display: flex; align-items: center; gap: .6rem; }
 .calendar-open input { width: 1.1rem; min-height: 1.1rem; accent-color: var(--navy); }
 @media (max-width: 930px) {
-  #calendar-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #calendar-days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
-  #layout.admin, .access-panel { grid-template-columns: 1fr; }
+  .access-panel { grid-template-columns: 1fr; }
   .access-panel { max-width: 490px; margin-top: .5rem; }
   .access-intro { padding-block: 1.4rem; }
   .access-intro h1 { margin: 0; font-size: clamp(1.35rem, 5vw, 1.7rem); }

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="bar">
@@ -51,23 +51,6 @@
     <section id="dashboard" hidden>
       <h1 id="title"></h1>
       <p id="identity" class="muted"></p>
-      <div id="layout">
-        <section id="editor" class="card" hidden>
-          <h2 id="editor-title">สร้างนัด</h2>
-          <form id="appointment-form">
-            <label>นักเรียน<select name="student_id" required></select></label>
-            <label>หัวข้อนัด<input name="title" required maxlength="120"></label>
-            <label>วันและเวลา (เวลาไทย)<input name="starts_at" type="datetime-local" required></label>
-            <label>สถานที่หรือช่องทางติดต่อ<input name="location" maxlength="200"></label>
-            <div class="actions"><button id="save">บันทึกนัด</button><button id="reset" type="button" class="secondary" hidden>ออกจากการแก้ไข</button></div>
-          </form>
-        </section>
-        <section class="card">
-          <h2>รายการนัด</h2>
-          <p id="empty" class="muted" hidden>ยังไม่มีนัด</p>
-          <ul id="appointments"></ul>
-        </section>
-      </div>
       <section id="calendar" class="card">
         <div class="calendar-heading">
           <div>
@@ -84,11 +67,12 @@
         <p id="calendar-status" role="status"></p>
         <div id="calendar-days"></div>
         <details id="calendar-editor" hidden>
-          <summary id="calendar-editor-title">เพิ่มช่วงเวลาว่าง</summary>
+          <summary id="calendar-editor-title">เปิดรอบจอง</summary>
           <form id="calendar-form">
+            <label>วันที่ (DD/MM/YYYY)<input name="booking_date" type="text" placeholder="DD/MM/YYYY" maxlength="10" required></label>
             <div class="calendar-form-times">
-              <label>เวลาเริ่ม<input name="starts_at" type="datetime-local" required></label>
-              <label>เวลาสิ้นสุด<input name="ends_at" type="datetime-local" required></label>
+              <label>เวลาเริ่ม (HH:MM:SS)<input name="start_time" type="text" value="16:30:00" maxlength="8" required></label>
+              <label>เวลาสิ้นสุด (HH:MM:SS)<input name="end_time" type="text" value="18:30:00" maxlength="8" required></label>
             </div>
             <label>หัวข้อบทเรียน<input name="lesson_title" maxlength="120" placeholder="เช่น Problem Solving หรือ Algebra" required></label>
             <label>เนื้อหาที่จะสอน<textarea name="lesson_details" rows="3" maxlength="500"></textarea></label>
@@ -100,8 +84,12 @@
           </form>
         </details>
       </section>
+      <section id="legacy-appointments" class="card" hidden>
+        <h2>นัดเดิมของฉัน</h2>
+        <ul id="appointments"></ul>
+      </section>
     </section>
   </main>
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>
