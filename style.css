@@ -105,18 +105,18 @@ button:disabled { opacity: .6; cursor: wait; }
 #calendar-month { font-size: 1.15rem; margin: 1rem 0 .65rem; }
 #calendar-status:empty { display: none; }
 #calendar-status { color: var(--muted); }
-.calendar-weekdays, #calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.2rem, 1vw, .55rem); }
+.calendar-weekdays, #calendar-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(.2rem, 1vw, .55rem); }
 .calendar-weekdays { padding-block: .35rem; text-align: center; color: var(--muted); font-size: .82rem; font-weight: 700; }
-.calendar-cell { display: grid; place-content: center; min-height: clamp(44px, 7vw, 66px); padding: .15rem; background: #f3f4f8; color: var(--navy); text-align: center; border-radius: 8px; line-height: 1.15; }
-.calendar-outside { background: transparent; color: #727c8f; opacity: .62; }
+.calendar-cell { display: grid; align-content: center; min-width: 0; min-height: clamp(54px, 8vw, 74px); padding: .25rem; background: #f3f4f8; color: var(--navy); text-align: center; border-radius: 8px; line-height: 1.15; }
 .calendar-cell[aria-current="date"] { border-color: #4467d0; }
 .calendar-cell[aria-pressed="true"] { background: #284aab; color: white; }
-.calendar-cell-quota { display: block; margin-top: .25rem; font-size: .68rem; font-weight: 700; }
-.calendar-booked .calendar-cell-quota::before { content: "✓ "; }
+.calendar-cell-title { display: block; margin-top: .3rem; font-size: clamp(.67rem, 1.5vw, .86rem); overflow-wrap: anywhere; }
+.calendar-booked .calendar-cell-title::before { content: "✓ "; }
 #calendar-day-details { margin-top: 1rem; padding: .85rem 1rem; background: #f3f4f8; border-radius: 12px; }
 #calendar-day-details h4 { margin: 0 0 .35rem; font-size: 1rem; }
 #calendar-day-details p { margin: .35rem 0; }
 #calendar-day-details article { padding: .65rem; margin-top: .5rem; border-radius: 7px; background: white; border-left: 3px solid #9fbd41; overflow-wrap: anywhere; }
+.calendar-lesson { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; }
 .calendar-details { white-space: pre-line; }
 .calendar-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .calendar-quota { margin: .35rem 0; color: #38486b; font-size: .9rem; font-weight: 700; }

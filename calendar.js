@@ -10,6 +10,17 @@ function firstOfMonth(date, offset = 0) {
   return Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + offset, 1);
 }
 
+function weekdayIndex(date) {
+  return (new Date(date).getUTCDay() + 6) % 7;
+}
+
+function visibleDay(date) {
+  const index = weekdayIndex(date);
+  if (index < 5) return date;
+  const next = date + (7 - index) * DAY;
+  return firstOfMonth(next) === firstOfMonth(date) ? next : date - (index - 4) * DAY;
+}
+
 function localInput(instant) {
   return new Date(new Date(instant).getTime() + BANGKOK_OFFSET).toISOString().slice(0, 19);
 }
@@ -121,27 +132,23 @@ export function createCalendar(db) {
   }
 
   function renderMonth(monthEnd) {
-    const leading = (new Date(month).getUTCDay() + 6) % 7;
-    const trailing = (7 - (leading + (monthEnd - month) / DAY) % 7) % 7;
     const today = Date.parse(localInput(Date.now()).slice(0, 10));
-    for (let date = month - leading * DAY; date < monthEnd + trailing * DAY; date += DAY) {
+    for (let date = month; date < monthEnd; date += DAY) {
+      const column = weekdayIndex(date);
+      if (column >= 5) continue;
       const iso = new Date(date).toISOString().slice(0, 10);
-      const outside = date < month || date >= monthEnd;
-      const cell = add(days, outside ? 'span' : 'button', String(new Date(date).getUTCDate()));
+      const cell = add(days, 'button', String(new Date(date).getUTCDate()));
       cell.className = 'calendar-cell';
-      if (outside) {
-        cell.classList.add('calendar-outside');
-        cell.setAttribute('aria-hidden', 'true');
-        continue;
-      }
+      cell.style.gridColumnStart = String(column + 1);
       const slots = slotsByDay.get(date);
       cell.type = 'button';
+      const titles = slots ? [...new Set(slots.map(slot => slot.lesson_title))] : [];
       cell.setAttribute('aria-label', dayLabel.format(date) + ' ' + dateText(iso)
-        + (slots ? ' จองแล้ว ' + slots[0].day_count + ' จาก 20' : ''));
+        + (titles.length ? ' ' + titles.join(', ') : ''));
       cell.setAttribute('aria-pressed', String(date === selectedDay));
       if (date === today) cell.setAttribute('aria-current', 'date');
       if (slots) {
-        add(cell, 'span', slots[0].day_count + '/20').className = 'calendar-cell-quota';
+        add(cell, 'span', titles.join(' · ')).className = 'calendar-cell-title';
         if (slots.some(slot => slot.booked_by_me)) cell.classList.add('calendar-booked');
       }
       cell.addEventListener('click', () => {
@@ -163,7 +170,6 @@ export function createCalendar(db) {
     if (!slots.length) add(details, 'p', 'ไม่มีรอบจองในวันนี้').className = 'muted';
     const summary = slots[0];
     if (summary) {
-      add(details, 'p', summary.day_count + '/20 จองแล้ว').className = 'calendar-quota';
       if (user.role === 'admin') {
         const names = add(details, 'details', '');
         names.className = 'calendar-roster';
@@ -183,8 +189,11 @@ export function createCalendar(db) {
       const endLabel = starts.slice(0, 10) === ends.slice(0, 10)
         ? ends.slice(11)
         : dateText(ends) + ' ' + ends.slice(11);
-      add(item, 'p', starts.slice(11) + '–' + endLabel).className = 'calendar-time';
-      add(item, 'strong', slot.lesson_title);
+      const lesson = add(item, 'div', '');
+      lesson.className = 'calendar-lesson';
+      add(lesson, 'strong', slot.lesson_title);
+      add(lesson, 'span', starts.slice(11) + '–' + endLabel).className = 'calendar-time';
+      if (slot === summary) add(item, 'p', summary.day_count + '/20 จองแล้ว').className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
       if (user.role === 'admin') {
         if (!slot.is_open) add(item, 'p', 'ปิดช่วงเวลา').className = 'muted';
@@ -207,9 +216,9 @@ export function createCalendar(db) {
   }
 
   function goTo(date) {
-    selectedDay = date;
+    selectedDay = visibleDay(date);
     month = firstOfMonth(date);
-    if (!editing) form.elements.booking_date.value = dateText(new Date(date).toISOString());
+    if (!editing) form.elements.booking_date.value = dateText(new Date(selectedDay).toISOString());
     return load();
   }
 
@@ -228,6 +237,10 @@ export function createCalendar(db) {
     const title = form.elements.lesson_title.value.trim();
     if (!(end > start) || !title) {
       status.textContent = 'กรุณากรอกวันที่ DD/MM/YYYY เวลา HH:MM:SS และระบุหัวข้อ โดยเวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม';
+      return;
+    }
+    if (weekdayIndex(Date.parse(localInput(start).slice(0, 10))) >= 5) {
+      status.textContent = 'กรุณาเลือกวันจันทร์ถึงวันศุกร์';
       return;
     }
     const values = {

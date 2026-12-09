@@ -1,5 +1,5 @@
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=5';
+import { createCalendar } from './calendar.js?v=6';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
