@@ -218,8 +218,14 @@ registerForm.addEventListener('submit', async (event) => {
       showAccessMode(false);
       notify('กรุณาตรวจอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ');
     }
-  } catch {
-    notify('สมัครบัญชีไม่สำเร็จ กรุณาตรวจอีเมลและรหัสผ่านแล้วลองใหม่');
+  } catch (error) {
+    const messages = {
+      over_email_send_rate_limit: 'ส่งอีเมลยืนยันเกินจำนวนที่กำหนด กรุณารอสักพักแล้วลองใหม่',
+      email_address_not_authorized: 'ระบบส่งอีเมลยืนยันไปยังอีเมลนี้ไม่ได้ กรุณาติดต่อผู้ดูแลระบบ',
+      email_address_invalid: 'กรุณาใช้อีเมลจริงที่เปิดรับลิงก์ยืนยันได้',
+      weak_password: 'กรุณาตั้งรหัสผ่านให้รัดกุมขึ้นแล้วลองใหม่',
+    };
+    notify(messages[error?.code] || 'สมัครบัญชีไม่สำเร็จ กรุณาตรวจอีเมลและรหัสผ่านแล้วลองใหม่');
   } finally {
     control.disabled = false;
   }
