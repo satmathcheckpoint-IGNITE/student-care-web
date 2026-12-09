@@ -68,8 +68,40 @@
           <ul id="appointments"></ul>
         </section>
       </div>
+      <section id="calendar" class="card">
+        <div class="calendar-heading">
+          <div>
+            <h2>ปฏิทินช่วงเวลาว่าง</h2>
+            <p class="muted">เวลาไทย</p>
+          </div>
+          <div class="actions" aria-label="เลื่อนสัปดาห์">
+            <button id="calendar-prev" type="button" class="secondary" aria-label="สัปดาห์ก่อนหน้า">←</button>
+            <button id="calendar-today" type="button" class="secondary">สัปดาห์นี้</button>
+            <button id="calendar-next" type="button" class="secondary" aria-label="สัปดาห์ถัดไป">→</button>
+          </div>
+        </div>
+        <h3 id="calendar-week" aria-live="polite"></h3>
+        <p id="calendar-status" role="status"></p>
+        <div id="calendar-days"></div>
+        <details id="calendar-editor" hidden>
+          <summary id="calendar-editor-title">เพิ่มช่วงเวลาว่าง</summary>
+          <form id="calendar-form">
+            <div class="calendar-form-times">
+              <label>เวลาเริ่ม<input name="starts_at" type="datetime-local" required></label>
+              <label>เวลาสิ้นสุด<input name="ends_at" type="datetime-local" required></label>
+            </div>
+            <label>หัวข้อบทเรียน<input name="lesson_title" maxlength="120" placeholder="เช่น Problem Solving หรือ Algebra" required></label>
+            <label>เนื้อหาที่จะสอน<textarea name="lesson_details" rows="3" maxlength="500"></textarea></label>
+            <label class="calendar-open"><input name="is_open" type="checkbox" checked> เปิดให้นักเรียนเห็น</label>
+            <div class="actions">
+              <button id="calendar-save">บันทึกช่วงเวลา</button>
+              <button id="calendar-reset" type="button" class="secondary" hidden>ออกจากการแก้ไข</button>
+            </div>
+          </form>
+        </details>
+      </section>
     </section>
   </main>
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

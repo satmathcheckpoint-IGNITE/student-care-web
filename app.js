@@ -1,4 +1,5 @@
 import { projectUrl, publishableKey } from './config.js';
+import { createCalendar } from './calendar.js';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -9,6 +10,7 @@ const dateFormat = new Intl.DateTimeFormat('th-TH', {
   timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short',
 });
 let db;
+let calendar;
 let currentUser = null;
 let signedInUser = null;
 let editing = null;
@@ -102,6 +104,7 @@ async function showSession(authUser) {
   signedInUser = authUser || null;
   const userId = authUser?.id;
   currentUser = null;
+  calendar.showFor(null);
   list.replaceChildren();
   byId('empty').hidden = true;
   byId('dashboard').hidden = true;
@@ -141,6 +144,7 @@ async function showSession(authUser) {
   byId('layout').classList.toggle('admin', admin);
   byId('editor').hidden = !admin;
   byId('dashboard').hidden = false;
+  calendar.showFor(data);
   try {
     if (admin) {
       const { data: students, error: studentError } = await db.from('profiles')
@@ -301,6 +305,7 @@ async function start() {
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     db = createClient(projectUrl, publishableKey);
+    calendar = createCalendar(db);
     db.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT' && signedInUser) {
         setTimeout(() => showSession(null), 0);
