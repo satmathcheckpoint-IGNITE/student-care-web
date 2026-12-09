@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Care</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar"><strong>Student Care</strong><button id="logout" class="secondary" hidden>ออกจากระบบ</button></header>
+  <main>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="login" class="card" hidden>
+      <h1>เข้าสู่ระบบ</h1>
+      <form id="login-form">
+        <label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
+        <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>เข้าสู่ระบบ</button>
+      </form>
+      <details>
+        <summary>สมัครบัญชีนักเรียน</summary>
+        <form id="register-form">
+          <label>รหัสนักเรียน<input name="student_code" autocomplete="off" maxlength="100" required></label>
+          <label>อีเมลที่ลงทะเบียนเรียน<input name="email" type="email" autocomplete="username" required></label>
+          <label>ตั้งรหัสผ่าน<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button>สมัครบัญชี</button>
+        </form>
+      </details>
+    </section>
+    <section id="claim" class="card" hidden>
+      <h2>ยืนยันรหัสนักเรียน</h2>
+      <form id="claim-form">
+        <label>รหัสนักเรียน<input name="student_code" maxlength="100" required></label>
+        <button>ตรวจสิทธิ์</button>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <h1 id="title"></h1>
+      <p id="identity" class="muted"></p>
+      <div id="layout">
+        <section id="editor" class="card" hidden>
+          <h2 id="editor-title">สร้างนัด</h2>
+          <form id="appointment-form">
+            <label>นักเรียน<select name="student_id" required></select></label>
+            <label>หัวข้อนัด<input name="title" required maxlength="120"></label>
+            <label>วันและเวลา (เวลาไทย)<input name="starts_at" type="datetime-local" required></label>
+            <label>สถานที่หรือช่องทางติดต่อ<input name="location" maxlength="200"></label>
+            <div class="actions"><button id="save">บันทึกนัด</button><button id="reset" type="button" class="secondary" hidden>ออกจากการแก้ไข</button></div>
+          </form>
+        </section>
+        <section class="card">
+          <h2>รายการนัด</h2>
+          <p id="empty" class="muted" hidden>ยังไม่มีนัด</p>
+          <ul id="appointments"></ul>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
