@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header class="bar">
@@ -54,18 +54,22 @@
       <section id="calendar" class="card">
         <div class="calendar-heading">
           <div>
-            <h2>ปฏิทินช่วงเวลาว่าง</h2>
+            <h2>ปฏิทิน</h2>
             <p class="muted">เวลาไทย</p>
           </div>
-          <div class="actions" aria-label="เลื่อนสัปดาห์">
-            <button id="calendar-prev" type="button" class="secondary" aria-label="สัปดาห์ก่อนหน้า">←</button>
-            <button id="calendar-today" type="button" class="secondary">สัปดาห์นี้</button>
-            <button id="calendar-next" type="button" class="secondary" aria-label="สัปดาห์ถัดไป">→</button>
+          <div class="actions" aria-label="เลื่อนเดือน">
+            <button id="calendar-prev" type="button" class="secondary" aria-label="เดือนก่อนหน้า">←</button>
+            <button id="calendar-today" type="button" class="secondary">เดือนนี้</button>
+            <button id="calendar-next" type="button" class="secondary" aria-label="เดือนถัดไป">→</button>
           </div>
         </div>
-        <h3 id="calendar-week" aria-live="polite"></h3>
+        <h3 id="calendar-month" aria-live="polite"></h3>
         <p id="calendar-status" role="status"></p>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span><span>อา.</span>
+        </div>
         <div id="calendar-days"></div>
+        <section id="calendar-day-details" aria-label="รอบจองของวันที่เลือก"></section>
         <details id="calendar-editor" hidden>
           <summary id="calendar-editor-title">เปิดรอบจอง</summary>
           <form id="calendar-form">
@@ -74,8 +78,8 @@
               <label>เวลาเริ่ม (HH:MM:SS)<input name="start_time" type="text" value="16:30:00" maxlength="8" required></label>
               <label>เวลาสิ้นสุด (HH:MM:SS)<input name="end_time" type="text" value="18:30:00" maxlength="8" required></label>
             </div>
-            <label>หัวข้อบทเรียน<input name="lesson_title" maxlength="120" placeholder="เช่น Problem Solving หรือ Algebra" required></label>
-            <label>เนื้อหาที่จะสอน<textarea name="lesson_details" rows="3" maxlength="500"></textarea></label>
+            <label>หัวข้อบทเรียน<input name="lesson_title" maxlength="120" placeholder="เช่น Algebra หรือ Problem Solving" required></label>
+            <label>รายละเอียด<textarea name="lesson_details" rows="3" maxlength="500"></textarea></label>
             <label class="calendar-open"><input name="is_open" type="checkbox" checked> เปิดให้นักเรียนเห็น</label>
             <div class="actions">
               <button id="calendar-save">บันทึกช่วงเวลา</button>
@@ -90,6 +94,6 @@
       </section>
     </section>
   </main>
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

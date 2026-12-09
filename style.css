@@ -102,17 +102,23 @@ button:disabled { opacity: .6; cursor: wait; }
 #calendar, #legacy-appointments { margin-top: 1rem; }
 .calendar-heading { display: flex; align-items: start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .calendar-heading p { margin: .2rem 0; }
-#calendar-week { font-size: 1rem; margin: 1rem 0 .65rem; }
+#calendar-month { font-size: 1.15rem; margin: 1rem 0 .65rem; }
 #calendar-status:empty { display: none; }
 #calendar-status { color: var(--muted); }
-#calendar-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; padding-bottom: .75rem; }
-#calendar-days section { min-width: 0; padding: .55rem; background: #f3f4f8; border-radius: 10px; }
-#calendar-days h4 { margin: 0 0 .5rem; font-size: .88rem; }
-#calendar-days article { padding: .5rem; margin-top: .45rem; border-radius: 7px; background: white; border-left: 3px solid #9fbd41; overflow-wrap: anywhere; }
-#calendar-days article p { margin: .25rem 0; font-size: .82rem; }
+.calendar-weekdays, #calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.2rem, 1vw, .55rem); }
+.calendar-weekdays { padding-block: .35rem; text-align: center; color: var(--muted); font-size: .82rem; font-weight: 700; }
+.calendar-cell { display: grid; place-content: center; min-height: clamp(44px, 7vw, 66px); padding: .15rem; background: #f3f4f8; color: var(--navy); text-align: center; border-radius: 8px; line-height: 1.15; }
+.calendar-outside { background: transparent; color: #727c8f; opacity: .62; }
+.calendar-cell[aria-current="date"] { border-color: #4467d0; }
+.calendar-cell[aria-pressed="true"] { background: #284aab; color: white; }
+.calendar-cell-quota { display: block; margin-top: .25rem; font-size: .68rem; font-weight: 700; }
+.calendar-booked .calendar-cell-quota::before { content: "✓ "; }
+#calendar-day-details { margin-top: 1rem; padding: .85rem 1rem; background: #f3f4f8; border-radius: 12px; }
+#calendar-day-details h4 { margin: 0 0 .35rem; font-size: 1rem; }
+#calendar-day-details p { margin: .35rem 0; }
+#calendar-day-details article { padding: .65rem; margin-top: .5rem; border-radius: 7px; background: white; border-left: 3px solid #9fbd41; overflow-wrap: anywhere; }
 .calendar-details { white-space: pre-line; }
 .calendar-time { color: var(--muted); font-variant-numeric: tabular-nums; }
-.calendar-empty { margin: 0; }
 .calendar-quota { margin: .35rem 0; color: #38486b; font-size: .9rem; font-weight: 700; }
 .calendar-roster { font-size: .86rem; }
 .calendar-roster summary { cursor: pointer; }
@@ -124,16 +130,11 @@ button:disabled { opacity: .6; cursor: wait; }
 .calendar-form-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .calendar-open { display: flex; align-items: center; gap: .6rem; }
 .calendar-open input { width: 1.1rem; min-height: 1.1rem; accent-color: var(--navy); }
-@media (max-width: 930px) {
-  #calendar-days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 720px) {
   .access-panel { grid-template-columns: 1fr; }
   .access-panel { max-width: 490px; margin-top: .5rem; }
   .access-intro { padding-block: 1.4rem; }
   .access-intro h1 { margin: 0; font-size: clamp(1.35rem, 5vw, 1.7rem); }
   .access-intro br, .checkpoint-art { display: none; }
-  #calendar-days, .calendar-form-times { grid-template-columns: 1fr; }
-  #calendar-days section:has(.calendar-empty) { display: none; }
-  #calendar-days:not(:has(article))::after { content: "ไม่มีช่วงเวลาในสัปดาห์นี้"; color: var(--muted); }
+  .calendar-form-times { grid-template-columns: 1fr; }
 }
