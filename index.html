@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <header class="bar">
@@ -54,6 +54,7 @@
       <nav class="checkpoint-tabs" aria-label="เมนูการเรียน">
         <button id="show-bookings" type="button" aria-controls="calendar" aria-pressed="true">จองรอบเรียน</button>
         <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false">ข้อสอบเก่า</button>
+        <button id="show-exams" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ</button>
       </nav>
       <section id="calendar" class="card">
         <div class="calendar-heading">
@@ -101,8 +102,29 @@
         <p id="paper-status" class="muted" role="status"></p>
         <div id="paper-links"></div>
       </section>
+      <section id="exam-sets" class="card" hidden>
+        <h2>ชุดข้อสอบ</h2>
+        <p id="exam-list-status" class="muted" role="status"></p>
+        <ul id="exam-list"></ul>
+        <form id="exam-author">
+          <label>ชื่อชุดข้อสอบ<input name="title" maxlength="120" required></label>
+          <div id="exam-questions"></div>
+          <div class="actions">
+            <button id="exam-add-question" type="button" class="secondary">เพิ่มข้อคำถาม</button>
+            <button type="submit">บันทึกชุดข้อสอบ</button>
+          </div>
+        </form>
+      </section>
     </section>
   </main>
-  <script type="module" src="app.js?v=9"></script>
+  <dialog id="exam-dialog" aria-labelledby="exam-dialog-title">
+    <div class="exam-dialog-header">
+      <h2 id="exam-dialog-title">ข้อสอบก่อนเรียน</h2>
+      <form method="dialog"><button class="secondary">ปิด</button></form>
+    </div>
+    <p id="exam-dialog-status" class="muted" role="status"></p>
+    <div id="exam-dialog-body"></div>
+  </dialog>
+  <script type="module" src="app.js?v=10"></script>
 </body>
 </html>

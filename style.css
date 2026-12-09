@@ -127,6 +127,17 @@ button:disabled { opacity: .6; cursor: wait; }
 .booking-mode-form { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; margin-top: .65rem; }
 .booking-mode-form label { width: min(100%, 260px); }
 .calendar-cancellation { margin-top: .65rem; }
+.calendar-exam { display: block; margin-top: .5rem; }
+#exam-dialog { width: min(740px, calc(100% - 2rem)); max-height: 85vh; padding: 1.25rem; border: 1px solid var(--line); border-radius: 16px; color: var(--navy); }
+#exam-dialog::backdrop { background: #191e3699; }
+.exam-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+.exam-dialog-header h2 { margin: 0; }
+#exam-questions { display: grid; gap: 1rem; }
+#exam-sets fieldset, #exam-dialog fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: .85rem; }
+#exam-sets fieldset { display: grid; gap: .65rem; }
+#exam-dialog legend { white-space: pre-wrap; font-weight: 700; }
+.exam-attempt label { display: flex; align-items: baseline; gap: .5rem; margin: .35rem 0; }
+.exam-attempt input[type="radio"] { width: 1rem; min-height: 0; flex: 0 0 auto; accent-color: var(--navy); }
 .calendar-details { white-space: pre-line; }
 .calendar-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .calendar-quota { margin: .35rem 0; color: #38486b; font-size: .9rem; font-weight: 700; }

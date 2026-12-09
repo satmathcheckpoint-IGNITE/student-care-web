@@ -44,7 +44,7 @@ function add(parent, tag, text) {
   return element;
 }
 
-export function createCalendar(db) {
+export function createCalendar(db, openExam) {
   const form = byId('calendar-form');
   const editor = byId('calendar-editor');
   const days = byId('calendar-days');
@@ -272,6 +272,12 @@ export function createCalendar(db) {
       } else if (slot.day_booked_by_me) {
         add(item, 'p', 'คุณจองอีกช่วงของวันนี้แล้ว');
       }
+      if (user.role === 'admin' || slot.booked_by_me) {
+        const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : 'ข้อสอบก่อนเรียน');
+        exam.type = 'button';
+        exam.className = 'secondary calendar-exam';
+        exam.addEventListener('click', () => openExam(slot));
+      }
     }
   }
 
@@ -320,6 +326,8 @@ export function createCalendar(db) {
       if (error) {
         status.textContent = error.message === 'booked_day_cannot_change'
           ? 'รอบนี้มีผู้จองแล้ว จึงย้ายไปวันอื่นไม่ได้'
+          : error.message === 'exam_already_open'
+          ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนเวลาเริ่มของรอบไม่ได้'
           : error.code === '23P01'
           ? 'ช่วงเวลานี้ซ้อนกับช่วงเวลาที่เปิดอยู่ กรุณาเลือกเวลาใหม่'
           : 'บันทึกช่วงเวลาไม่สำเร็จ กรุณาลองใหม่';
