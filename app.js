@@ -12,6 +12,7 @@ let db;
 let calendar;
 let currentUser = null;
 let signedInUser = null;
+let activeSection = 'booking';
 
 function notify(message) {
   byId('notice').textContent = message;
@@ -26,8 +27,7 @@ function addText(parent, tag, value) {
 
 async function loadAppointments() {
   const user = currentUser;
-  if (!user) return;
-  if (user.role !== 'student') return;
+  if (user?.role !== 'student' || !user.booking) return;
   const fields = 'id,student_id,title,starts_at,location,status';
   const { data, error } = await db.from('appointments')
     .select(fields)
@@ -35,7 +35,7 @@ async function loadAppointments() {
   if (currentUser !== user) return;
   if (error) throw error;
   list.replaceChildren();
-  byId('legacy-appointments').hidden = data.length === 0;
+  byId('legacy-appointments').hidden = activeSection !== 'booking' || data.length === 0;
   for (const row of data) {
     const item = addText(list, 'li', '');
     addText(item, 'strong', row.title);
@@ -46,6 +46,46 @@ async function loadAppointments() {
   }
 }
 
+async function selectSection(section) {
+  const user = currentUser;
+  if (!user?.[section]) return;
+  activeSection = section;
+  const booking = section === 'booking';
+  byId('calendar').hidden = !booking;
+  byId('legacy-appointments').hidden = !booking || !list.childElementCount;
+  byId('past-papers').hidden = booking;
+  byId('show-bookings').setAttribute('aria-pressed', String(booking));
+  byId('show-papers').setAttribute('aria-pressed', String(!booking));
+  if (booking) return;
+  const target = byId('paper-links');
+  const state = byId('paper-status');
+  target.replaceChildren();
+  state.textContent = 'กำลังโหลดข้อสอบเก่า…';
+  const { data, error } = await db.rpc('checkpoint_past_papers');
+  if (currentUser !== user || activeSection !== 'papers') return;
+  state.textContent = error ? 'โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่' : data.length ? '' : 'ยังไม่มีข้อสอบเผยแพร่';
+  if (error) return;
+  let group = '';
+  let sectionList = target;
+  for (const row of data) {
+    if (row.heading && row.heading !== group) {
+      group = row.heading;
+      sectionList = addText(target, 'section', '');
+      addText(sectionList, 'h3', group);
+    }
+    if (row.url && /^https?:\/\//i.test(row.url)) {
+      const anchor = addText(sectionList, 'a', row.title);
+      anchor.href = row.url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+    }
+    if (row.note) addText(sectionList, 'p', row.note).className = 'paper-note';
+  }
+}
+
+byId('show-bookings').addEventListener('click', () => selectSection('booking'));
+byId('show-papers').addEventListener('click', () => selectSection('papers'));
+
 let viewVersion = 0;
 async function showSession(authUser) {
   const version = ++viewVersion;
@@ -54,6 +94,7 @@ async function showSession(authUser) {
   currentUser = null;
   calendar.showFor(null);
   list.replaceChildren();
+  byId('paper-links').replaceChildren();
   byId('legacy-appointments').hidden = true;
   byId('dashboard').hidden = true;
   byId('claim').hidden = true;
@@ -71,26 +112,31 @@ async function showSession(authUser) {
     }
     if (version !== viewVersion) return;
   }
+  let rights = { booking: true, papers: true };
   if (error || data?.role !== 'admin') {
-    const access = await db.rpc('student_has_access');
+    const access = await db.rpc('checkpoint_permissions');
     if (version !== viewVersion) return;
-    if (error || access.error || !data || access.data !== true) {
+    if (error || access.error || !data || access.data?.papers !== true) {
       byId('claim').hidden = Boolean(error || data?.role === 'admin');
       notify(error || access.error
         ? 'ตรวจสิทธิ์ไม่สำเร็จ กรุณาลองใหม่'
         : 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน ตรวจรหัสนักเรียน อีเมล และวันหมดอายุ');
       return;
     }
+    rights = access.data;
   }
   if (!data) {
     return;
   }
-  currentUser = data;
+  currentUser = { ...data, ...rights };
   const admin = data.role === 'admin';
-  byId('title').textContent = admin ? 'จัดการรอบจอง' : 'จองรอบเรียน';
+  byId('title').textContent = admin ? 'จัดการ Check Point' : 'Check Point';
   byId('identity').textContent = data.display_name;
   byId('dashboard').hidden = false;
-  calendar.showFor(data);
+  byId('show-bookings').hidden = !rights.booking;
+  notify('');
+  selectSection(rights.booking ? 'booking' : 'papers');
+  if (rights.booking) calendar.showFor(currentUser);
   try {
     await loadAppointments();
   } catch {
@@ -212,8 +258,8 @@ async function start() {
     setInterval(async () => {
       const profile = currentUser;
       if (profile?.role !== 'student') return;
-      const access = await db.rpc('student_has_access');
-      if (currentUser === profile && (access.error || access.data !== true)) {
+      const access = await db.rpc('checkpoint_permissions');
+      if (currentUser === profile && (access.error || !access.data?.papers || access.data.booking !== profile.booking)) {
         await showSession(signedInUser);
       }
     }, 60000);

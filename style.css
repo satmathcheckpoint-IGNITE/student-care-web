@@ -100,6 +100,13 @@ button:disabled { opacity: .6; cursor: wait; }
 #appointments li { padding: 1rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #appointments p { margin: .35rem 0; white-space: pre-line; }
 #calendar, #legacy-appointments { margin-top: 1rem; }
+.checkpoint-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 1rem; }
+.checkpoint-tabs button { background: white; color: var(--navy); border-color: var(--line); }
+.checkpoint-tabs button[aria-pressed="true"] { background: var(--navy); color: white; }
+#paper-links { display: grid; gap: 1.25rem; }
+#paper-links h3 { margin: 0 0 .5rem; }
+#paper-links a { display: block; padding: .7rem .8rem; margin-bottom: .35rem; border: 1px solid var(--line); border-radius: 8px; color: #284aab; overflow-wrap: anywhere; }
+.paper-note { white-space: pre-line; color: var(--muted); margin: .3rem 0 .85rem; }
 .calendar-heading { display: flex; align-items: start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .calendar-heading p { margin: .2rem 0; }
 #calendar-month { font-size: 1.15rem; margin: 1rem 0 .65rem; }

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <header class="bar">
@@ -51,6 +51,10 @@
     <section id="dashboard" hidden>
       <h1 id="title"></h1>
       <p id="identity" class="muted"></p>
+      <nav class="checkpoint-tabs" aria-label="เมนูการเรียน">
+        <button id="show-bookings" type="button" aria-controls="calendar" aria-pressed="true">จองรอบเรียน</button>
+        <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false">ข้อสอบเก่า</button>
+      </nav>
       <section id="calendar" class="card">
         <div class="calendar-heading">
           <div>
@@ -92,8 +96,13 @@
         <h2>นัดเดิมของฉัน</h2>
         <ul id="appointments"></ul>
       </section>
+      <section id="past-papers" class="card" hidden>
+        <h2>ข้อสอบเก่า</h2>
+        <p id="paper-status" class="muted" role="status"></p>
+        <div id="paper-links"></div>
+      </section>
     </section>
   </main>
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>
