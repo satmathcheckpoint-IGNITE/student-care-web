@@ -19,7 +19,7 @@ function notify(message) {
 
 function resetEditor() {
   editing = null;
-  form.reset();
+  HTMLFormElement.prototype.reset.call(form);
   byId('editor-title').textContent = 'สร้างนัด';
   byId('reset').hidden = true;
 }
