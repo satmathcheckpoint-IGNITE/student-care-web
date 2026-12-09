@@ -119,6 +119,7 @@ button:disabled { opacity: .6; cursor: wait; }
 .calendar-lesson { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; }
 .booking-mode-form { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; margin-top: .65rem; }
 .booking-mode-form label { width: min(100%, 260px); }
+.calendar-cancellation { margin-top: .65rem; }
 .calendar-details { white-space: pre-line; }
 .calendar-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .calendar-quota { margin: .35rem 0; color: #38486b; font-size: .9rem; font-weight: 700; }

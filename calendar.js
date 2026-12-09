@@ -101,6 +101,51 @@ export function createCalendar(db) {
       : message[data] || 'ตรวจสถานะการจองไม่สำเร็จ';
   }
 
+  function cancellationControl(item, slot) {
+    const wrapper = add(item, 'div', '');
+    wrapper.className = 'calendar-cancellation';
+    const start = add(wrapper, 'button', 'ยกเลิกการจอง');
+    start.type = 'button';
+    start.className = 'secondary';
+    const confirmation = add(wrapper, 'div', '');
+    confirmation.hidden = true;
+    add(confirmation, 'p', 'ยืนยันยกเลิกการจองรอบนี้ไหม?');
+    const actions = add(confirmation, 'div', '');
+    actions.className = 'actions';
+    const submit = add(actions, 'button', 'ยืนยันยกเลิก');
+    submit.type = 'button';
+    const keep = add(actions, 'button', 'เก็บการจองไว้');
+    keep.type = 'button';
+    keep.className = 'secondary';
+
+    start.addEventListener('click', () => {
+      start.hidden = true;
+      confirmation.hidden = false;
+      keep.focus();
+    });
+    keep.addEventListener('click', () => {
+      confirmation.hidden = true;
+      start.hidden = false;
+      start.focus();
+    });
+    submit.addEventListener('click', async () => {
+      const owner = user;
+      submit.disabled = true;
+      keep.disabled = true;
+      const { data, error } = await db.rpc('cancel_calendar_booking', { p_slot_id: slot.id });
+      if (owner !== user) return;
+      const messages = {
+        cancelled: 'ยกเลิกการจองแล้ว ที่นั่งคืนเข้าโควตาของวันนี้แล้ว',
+        started: 'รอบเรียนเริ่มแล้ว จึงยกเลิกไม่ได้',
+        not_booked: 'ไม่พบการจองของคุณในรอบนี้',
+      };
+      await load();
+      if (owner === user) status.textContent = error
+        ? 'ยกเลิกไม่สำเร็จ กรุณาตรวจสถานะการจองแล้วลองใหม่'
+        : messages[data] || 'ตรวจสถานะการยกเลิกไม่สำเร็จ';
+    });
+  }
+
   async function load() {
     const version = ++request;
     days.replaceChildren();
@@ -209,6 +254,7 @@ export function createCalendar(db) {
       } else if (slot.booked_by_me) {
         const mode = modeLabels[slot.my_mode];
         add(item, 'p', 'คุณจองรอบนี้แล้ว' + (mode ? ' · ' + mode : '')).className = 'calendar-quota';
+        if (Date.parse(slot.starts_at) > Date.now()) cancellationControl(item, slot);
       } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < 20) {
         const bookingForm = add(item, 'form', '');
         bookingForm.className = 'booking-mode-form';
