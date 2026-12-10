@@ -338,6 +338,8 @@ function showImageBlob(image, data) {
 }
 
 
+const centerPrefix = '[[center]]';
+
 export function enhanceExamField(field, db, shortcuts = false) {
   const tools = document.createElement('div');
   tools.className = 'exam-toolbar rich-tools';
@@ -386,6 +388,26 @@ export function enhanceExamField(field, db, shortcuts = false) {
     const previous = field.value;
     insert(block);
     if (field.value !== previous) field.setSelectionRange(start + 3, start + 3 + formula.length);
+  });
+  addButton(tools, 'ข้อความกึ่งกลาง', () => {
+    const { value, selectionStart, selectionEnd } = field;
+    const from = selectionStart === 0 ? 0 : value.lastIndexOf('\n', selectionStart - 1) + 1;
+    const end = selectionEnd > selectionStart && value[selectionEnd - 1] === '\n' ? selectionEnd - 1 : selectionEnd;
+    const newline = value.indexOf('\n', end);
+    const to = newline === -1 ? value.length : newline;
+    const lines = value.slice(from, to).split('\n');
+    const isTextLine = line => line.trim() && !/^\s*\|.*\|\s*$/.test(line);
+    if (!lines.some(isTextLine)) return;
+    const undo = lines.filter(isTextLine).every(line => line.startsWith(centerPrefix));
+    const content = lines.map(line => {
+      if (!isTextLine(line)) return line;
+      if (undo) return line.slice(centerPrefix.length);
+      if (line.startsWith(centerPrefix)) return line;
+      const plain = line.trim().replace(/^\$\$(.+)\$\$$/, '$1').replace(/^\\text\{(.+)\}$/, '$1');
+      return centerPrefix + plain;
+    }).join('\n');
+    insert(content, from, to);
+    if (field.value !== value) field.setSelectionRange(from, from + content.length);
   });
   addButton(tools, 'ตาราง', () => insert('\n| หัวข้อ 1 | หัวข้อ 2 |\n| ข้อมูล 1 | ข้อมูล 2 |\n'));
   const file = document.createElement('input');
@@ -510,11 +532,19 @@ export function renderExamContent(parent, text, db, images) {
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     if (!/^\s*\|.*\|\s*$/.test(lines[i])) {
-      if (!lines[i].trim()) continue;
+      if (!lines[i].trim()) {
+        const space = document.createElement('span');
+        space.className = 'exam-blank-line';
+        space.setAttribute('aria-hidden', 'true');
+        parent.append(space);
+        continue;
+      }
       const line = document.createElement('span');
       line.className = 'exam-text-line';
       parent.append(line);
-      appendInline(line, lines[i], db, images);
+      const centered = lines[i].startsWith(centerPrefix);
+      if (centered) line.classList.add('exam-centered-text');
+      appendInline(line, centered ? lines[i].slice(centerPrefix.length) : lines[i], db, images);
       continue;
     }
     const wrapper = document.createElement('span');

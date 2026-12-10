@@ -216,3 +216,6 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-crop-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .5rem .9rem; margin-top: 1rem; }
 .exam-crop-controls input[type="range"] { padding: 0; min-height: 1.5rem; }
 .exam-crop .exam-toolbar { margin-bottom: 0; }
+.exam-text-line.exam-centered-text,
+.exam-choice-content > .exam-text-line.exam-centered-text:first-child { display: block; text-align: center; font-style: normal; }
+.exam-blank-line { display: block; height: 1.5em; }
