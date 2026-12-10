@@ -434,3 +434,7 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 .operation-table caption { text-align: start; font-weight: 700; margin-bottom: .4rem; }
 .operation-table td, .operation-table th { text-align: start; padding: .5rem; border-bottom: 1px solid var(--line); }
 .operation-table thead { background: #f7ecdf; }
+
+.exam-practice-picker { max-width: 36rem; }
+.exam-practice-pairs { display: grid; gap: .5rem; max-height: 42vh; overflow: auto; }
+.exam-practice-pairs label { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }

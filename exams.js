@@ -220,7 +220,87 @@ export function createExams(db) {
     addQuestion();
   }
 
-  async function showSets() {
+    async function linkPractice(source, sets, trigger) {
+    const owner = user;
+    trigger.disabled = true;
+    const { data: link, error } = await db.rpc('admin_exam_practice_link', { p_source: source.id });
+    if (owner !== user || !trigger.isConnected) return;
+    trigger.disabled = false;
+    if (error) {
+      message.textContent = 'โหลดการผูกชุดฝึกไม่สำเร็จ กรุณาลองใหม่';
+      return;
+    }
+
+    const picker = add(document.body, 'dialog');
+    picker.className = 'exam-library exam-practice-picker';
+    picker.setAttribute('aria-label', 'ผูกชุดฝึกแก้ข้อผิด');
+    add(picker, 'h2', 'ผูกชุดฝึกแก้ข้อผิด');
+    add(picker, 'p', 'ชุดต้นฉบับ · ' + source.title);
+    const form = add(picker, 'form');
+    const label = add(form, 'label', 'ชุดฝึก');
+    const select = add(label, 'select');
+    select.required = true;
+    select.add(new Option('เลือกชุดฝึก', ''));
+    const eligible = sets.filter(set => set.id !== source.id && set.question_count >= source.question_count);
+    for (const set of eligible) select.add(new Option(set.title + ' · ' + set.question_count + ' ข้อ', set.id));
+    const defaultCopy = eligible.filter(set => set.title === 'สำเนา ' + source.title);
+    select.value = link?.practice_id || (defaultCopy.length === 1 ? defaultCopy[0].id : '');
+    const pairs = add(form, 'div');
+    pairs.className = 'exam-practice-pairs';
+    const feedback = add(form, 'p');
+    feedback.setAttribute('role', 'status');
+    const actions = add(form, 'div');
+    actions.className = 'actions';
+    const save = add(actions, 'button', 'บันทึกการผูก');
+    save.type = 'submit';
+    const cancel = add(actions, 'button', 'ปิด');
+    cancel.type = 'button';
+    cancel.className = 'secondary';
+    cancel.addEventListener('click', () => picker.close());
+    picker.addEventListener('close', () => picker.remove(), { once: true });
+
+    function renderPairs() {
+      const target = eligible.find(set => set.id === select.value);
+      pairs.replaceChildren();
+      save.disabled = !target;
+      if (!target) return;
+      for (let i = 1; i <= source.question_count; i++) {
+        const label = add(pairs, 'label', 'ข้อ ' + i + ' → ข้อในชุดฝึก');
+        const choice = add(label, 'select');
+        for (let n = 1; n <= target.question_count; n++) choice.add(new Option('ข้อ ' + n, String(n)));
+        choice.value = String(target.id === link?.practice_id ? link.question_map[i - 1] : i);
+      }
+    }
+
+    select.addEventListener('change', renderPairs);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (save.disabled || owner !== user) return;
+      const map = Array.from(pairs.querySelectorAll('select'), field => Number(field.value));
+      if (new Set(map).size !== map.length) {
+        feedback.textContent = 'เลือกข้อในชุดฝึกให้ต่างกันในแต่ละคู่';
+        return;
+      }
+      save.disabled = select.disabled = true;
+      const result = await db.rpc('admin_save_exam_practice_link', {
+        p_source: source.id, p_practice: select.value, p_map: map,
+      });
+      if (!picker.open || owner !== user) return;
+      if (result.error || !result.data) {
+        save.disabled = select.disabled = false;
+        feedback.textContent = 'บันทึกการผูกไม่สำเร็จ กรุณาตรวจคู่ข้อแล้วลองใหม่';
+        return;
+      }
+      picker.close();
+      trigger.textContent = 'แก้ไขการผูกชุดฝึก';
+      message.textContent = 'บันทึกการผูกชุดฝึกแล้ว';
+    });
+    if (!eligible.length) feedback.textContent = 'ต้องมีชุดฝึกอีกชุดที่มีจำนวนข้อเพียงพอ';
+    renderPairs();
+    picker.showModal();
+  }
+
+async function showSets() {
     if (user?.role !== 'admin') return;
     const owner = user;
     const list = byId('exam-list');
@@ -243,6 +323,11 @@ export function createExams(db) {
         button.setAttribute('aria-label', label + ' ' + exam.title);
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
+      const practice = add(row, 'button', 'ผูกชุดฝึกแก้ข้อผิด');
+      practice.type = 'button';
+      practice.className = 'secondary';
+      practice.setAttribute('aria-label', 'ผูกชุดฝึกแก้ข้อผิด ' + exam.title);
+      practice.addEventListener('click', () => linkPractice(exam, result.data, practice));
       const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       remove.type = 'button';
       remove.className = 'secondary exam-remove';
