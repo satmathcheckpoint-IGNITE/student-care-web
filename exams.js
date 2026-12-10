@@ -445,8 +445,8 @@ export function createExams(db) {
       submitted: 'ส่งคำตอบแล้ว',
       denied: 'บัญชีนี้ไม่มีสิทธิ์เปิดข้อสอบของรอบนี้',
     };
-    if (data.title) add(body, 'h3', data.title);
-    if (data.opens_at) add(body, 'p', 'เปิด ' + thaiTime.format(new Date(data.opens_at)) +
+    if (data.title && data.status !== 'open') add(body, 'h3', data.title);
+    if (data.opens_at && data.status !== 'open') add(body, 'p', 'เปิด ' + thaiTime.format(new Date(data.opens_at)) +
       ' · ปิด ' + thaiTime.format(new Date(data.closes_at)) + ' เวลาไทย');
     if (data.status === 'ready') {
       status.textContent = 'มีเวลาทำข้อสอบ ' + data.duration_minutes + ' นาที';
@@ -495,20 +495,25 @@ export function createExams(db) {
     const form = add(body, 'form');
     form.className = 'exam-attempt';
     const toolbar = add(form, 'div');
-    toolbar.className = 'exam-toolbar';
-    const total = add(toolbar, 'span');
-    const currentTime = add(toolbar, 'span');
-    const remaining = data.deadline ? add(toolbar, 'strong') : null;
-    const desmos = add(toolbar, 'a', 'เปิด Desmos ↗');
-    desmos.href = 'https://www.desmos.com/calculator';
+        toolbar.className = 'exam-attempt-header';
+    const overview = add(toolbar, 'div');
+    add(overview, 'h3', data.title || 'ข้อสอบ');
+    const progressLabel = add(overview, 'p');
+    const progress = add(overview, 'progress');
+    progress.max = count;
+    progress.value = 0;
+    progress.setAttribute('aria-label', 'จำนวนข้อที่ตอบแล้ว');
+    const desmos = add(toolbar, 'a', 'Desmos ↗');
+desmos.href = 'https://www.desmos.com/calculator';
     desmos.target = '_blank';
     desmos.rel = 'noopener noreferrer';
     const page = add(form, 'div');
+    page.className = 'exam-active-question';
     const nav = add(form, 'nav');
     nav.className = 'exam-question-nav';
     nav.setAttribute('aria-label', 'เลือกข้อสอบ');
     const footer = add(form, 'div');
-    footer.className = 'exam-toolbar';
+    footer.className = 'exam-attempt-footer';
 
     function accountTime() {
       const now = performance.now();
@@ -519,12 +524,6 @@ export function createExams(db) {
 
     function persist() {
       try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed })); } catch { /* Storage is optional. */ }
-    }
-
-    function displayTime() {
-      total.textContent = 'เวลารวม ' + formatTime(elapsed.reduce((sum, ms) => sum + ms, 0));
-      currentTime.textContent = 'ข้อนี้ ' + formatTime(elapsed[index]);
-      if (remaining) remaining.textContent = 'เหลือ ' + formatTime(Math.ceil(Math.max(0, closes - examNow()) / 1000) * 1000);
     }
 
     function go(next) {
@@ -545,6 +544,9 @@ export function createExams(db) {
     }
 
     function updateNav() {
+      const completed = answers.filter(answer => answer !== null).length;
+      progress.value = completed;
+      progressLabel.textContent = 'ตอบแล้ว ' + completed + ' / ' + count + ' ข้อ';
       nav.replaceChildren();
       answers.forEach((answer, i) => {
         const button = navButton(nav, String(i + 1), i);
@@ -563,10 +565,9 @@ export function createExams(db) {
       });
       updateNav();
       footer.replaceChildren();
-      navButton(footer, 'ก่อนหน้า', index - 1);
-      navButton(footer, 'ถัดไป', index + 1);
+      navButton(footer, '← ก่อนหน้า', index - 1);
+      navButton(footer, 'ถัดไป →', index + 1);
       add(footer, 'button', 'ส่งคำตอบ').type = 'submit';
-      displayTime();
     }
 
     function checkpoint() {
@@ -600,7 +601,6 @@ export function createExams(db) {
     document.addEventListener('visibilitychange', checkRemoval);
     const timer = window.setInterval(() => {
       checkpoint();
-      displayTime();
       if (examNow() >= closes && !pending) {
         stopAttempt();
         form.remove();
