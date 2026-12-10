@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -57,6 +57,7 @@
         <button id="show-bookings" type="button" aria-controls="calendar" aria-pressed="true">จองรอบเรียน</button>
         <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false">ข้อสอบเก่า</button>
         <button id="show-exams" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ</button>
+        <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลสอบรวม</button>
       </nav>
       <section id="calendar" class="card">
         <div class="calendar-heading">
@@ -104,6 +105,24 @@
         <p id="paper-status" class="muted" role="status"></p>
         <div id="paper-links"></div>
       </section>
+      <section id="exam-reports" class="card" hidden>
+        <h2>ผลสอบรวม</h2>
+        <div class="exam-report-filters">
+          <label>รอบเรียน<select id="report-round"></select></label>
+          <label>ชุดข้อสอบ<select id="report-exam"></select></label>
+          <button id="report-refresh" type="button" class="secondary">อัปเดตผลสอบ</button>
+        </div>
+        <p id="report-summary" aria-live="polite"></p>
+        <p id="report-status" class="muted" role="status"></p>
+        <div class="exam-timing">
+          <table aria-label="ผลสอบแยกตามรอบ">
+            <thead>
+              <tr><th scope="col">รอบเรียน (เวลาไทย)</th><th scope="col">ชุดข้อสอบ</th><th scope="col">ส่งแล้ว</th><th scope="col">ผลรายคน</th></tr>
+            </thead>
+            <tbody id="report-rows"></tbody>
+          </table>
+        </div>
+      </section>
       <section id="exam-sets" class="card" hidden>
         <h2>ชุดข้อสอบ</h2>
         <p id="exam-list-status" class="muted" role="status"></p>
@@ -134,6 +153,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=30"></script>
+  <script type="module" src="app.js?v=31"></script>
 </body>
 </html>

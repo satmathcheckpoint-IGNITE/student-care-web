@@ -226,3 +226,6 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-author-navigation { align-items: center; gap: .5rem; }
 .exam-submission { margin-block: .6rem; padding: .65rem; border: 1px solid var(--line); border-radius: 10px; }
 .exam-submission summary { cursor: pointer; font-weight: 700; }
+.exam-report-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .65rem; align-items: end; }
+.exam-report-filters select { width: 100%; }
+@media (max-width: 680px) { .exam-report-filters { grid-template-columns: 1fr; } }

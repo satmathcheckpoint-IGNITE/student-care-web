@@ -29,6 +29,14 @@ export function createExams(db) {
   const body = byId('exam-dialog-body');
   const status = byId('exam-dialog-status');
   const author = byId('exam-author');
+  const reportRound = byId('report-round');
+  const reportExam = byId('report-exam');
+  const reportRows = byId('report-rows');
+  const reportSummary = byId('report-summary');
+  const reportMessage = byId('report-status');
+  const refreshDashboard = byId('report-refresh');
+  let reportRounds = [];
+  let reportVersion = 0;
   const questions = byId('exam-questions');
   const nextQuestion = byId('exam-next-question');
   const previousQuestion = byId('exam-previous-question');
@@ -686,6 +694,85 @@ export function createExams(db) {
     }
   }
 
+  function reportRoundLabel(round) {
+    return thaiTime.format(new Date(round.starts_at)) + ' · ' + round.lesson_title;
+  }
+
+  function renderReports() {
+    const rows = reportRounds.filter(round =>
+      (!reportRound.value || reportRound.value === round.slot_id)
+      && (!reportExam.value || reportExam.value === round.exam_id));
+    reportRows.replaceChildren();
+    const submitted = rows.reduce((total, round) => total + round.submission_count, 0);
+    reportSummary.textContent = rows.length + ' รอบ · ส่งข้อสอบแล้ว ' + submitted + ' รายการ';
+    reportMessage.textContent = rows.length ? '' : 'ไม่พบรอบที่ตรงกับตัวกรอง';
+    for (const round of rows) {
+      const row = add(reportRows, 'tr');
+      add(row, 'th', reportRoundLabel(round)).scope = 'row';
+      add(row, 'td', round.exam_title + (round.archived ? ' (ลบแล้ว)' : ''));
+      add(row, 'td', String(round.submission_count));
+      const view = add(add(row, 'td'), 'button', 'ดูผลสอบ');
+      view.type = 'button';
+      view.className = 'secondary';
+      view.setAttribute('aria-label', 'ดูผลสอบ ' + reportRoundLabel(round));
+      view.addEventListener('click', () => void openReport(round));
+    }
+  }
+
+  async function showReports() {
+    if (user?.role !== 'admin') return;
+    const owner = user;
+    const version = ++reportVersion;
+    refreshDashboard.disabled = true;
+    reportMessage.textContent = 'กำลังโหลดผลสอบ…';
+    const { data, error } = await db.rpc('admin_exam_report_rounds');
+    if (owner !== user || version !== reportVersion) return;
+    refreshDashboard.disabled = false;
+    if (error || !Array.isArray(data)) {
+      reportMessage.textContent = 'โหลดผลสอบรวมไม่สำเร็จ กรุณาลองใหม่';
+      return;
+    }
+    reportRounds = data;
+    const selectedRound = reportRound.value;
+    const selectedExam = reportExam.value;
+    reportRound.replaceChildren();
+    reportExam.replaceChildren();
+    selectOption(reportRound, 'ทุกรอบ', '');
+    selectOption(reportExam, 'ทุกชุดข้อสอบ', '');
+    const sets = new Map();
+    for (const round of reportRounds) {
+      selectOption(reportRound, reportRoundLabel(round), round.slot_id);
+      sets.set(round.exam_id, round.exam_title + (round.archived ? ' (ลบแล้ว)' : ''));
+    }
+    for (const [id, title] of sets) selectOption(reportExam, title, id);
+    reportRound.value = reportRounds.some(round => round.slot_id === selectedRound) ? selectedRound : '';
+    reportExam.value = sets.has(selectedExam) ? selectedExam : '';
+    renderReports();
+  }
+
+  async function openReport(round) {
+    if (user?.role !== 'admin') return;
+    const request = ++dialogRequest;
+    body.replaceChildren();
+    byId('exam-dialog-title').textContent = 'ผลสอบรายรอบ';
+    status.textContent = 'กำลังโหลด…';
+    dialog.showModal();
+    const { data, error } = await db.rpc('slot_exam', { p_slot_id: round.slot_id });
+    if (request !== dialogRequest) return;
+    if (error || data?.status !== 'admin') {
+      status.textContent = 'โหลดผลสอบไม่สำเร็จ กรุณาลองใหม่';
+      return;
+    }
+    status.textContent = '';
+    add(body, 'h3', reportRoundLabel(round));
+    add(body, 'p', data.exam_title || round.exam_title);
+    showReportPanel(round.slot_id, data, request);
+  }
+
+  reportRound.addEventListener('change', renderReports);
+  reportExam.addEventListener('change', renderReports);
+  refreshDashboard.addEventListener('click', () => void showReports());
+
   function showAdmin(slot, data, sets, request) {
     add(body, 'p', 'ข้อสอบเปิด ' + thaiTime.format(new Date(data.opens_at)) + ' เวลาไทย');
     const form = add(body, 'form');
@@ -717,6 +804,10 @@ export function createExams(db) {
     picker.addEventListener('change', describeDuration);
     describeDuration();
     if (data.exam_id) void showTiming(slot, request, true);
+    showReportPanel(slot.id, data, request);
+  }
+
+  function showReportPanel(slotId, data, request) {
     add(body, 'h3', 'ผลสอบรายคน');
     const refreshResults = add(body, 'button', 'อัปเดตรายการคำตอบ');
     refreshResults.type = 'button';
@@ -725,7 +816,7 @@ export function createExams(db) {
     showSubmissions(results, data);
     refreshResults.addEventListener('click', async () => {
       refreshResults.disabled = true;
-      const { data: report, error } = await db.rpc('slot_exam', { p_slot_id: slot.id });
+      const { data: report, error } = await db.rpc('slot_exam', { p_slot_id: slotId });
       if (request !== dialogRequest) return;
       refreshResults.disabled = false;
       if (error || report?.status !== 'admin') {
@@ -745,10 +836,20 @@ export function createExams(db) {
 
   return {
     showSets,
+    showReports,
     setUser(profile) {
       user = profile;
       if (dialog.open) dialog.close();
-      if (!profile) resetDraft();
+      if (!profile) {
+        resetDraft();
+        reportVersion++;
+        reportRounds = [];
+        reportRows.replaceChildren();
+        reportRound.replaceChildren();
+        reportExam.replaceChildren();
+        reportSummary.textContent = '';
+        reportMessage.textContent = '';
+      }
     },
     async open(slot) {
       if (!user?.booking) return;
