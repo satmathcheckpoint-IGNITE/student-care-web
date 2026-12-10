@@ -333,3 +333,36 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-image-size select { min-height: 1.75rem; padding: .25rem .35rem; font-size: .81rem; }
 .exam-paste-hint, .exam-tool-status { color: var(--muted); font-size: .75rem; }
 .exam-tool-status:empty { display: none; }
+
+.exam-prompt-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 28%);
+  align-items: start;
+  gap: .4rem .65rem;
+  margin-top: .4rem;
+}
+.exam-prompt-tool-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+.rich-tools .exam-prompt-tool-row input[type="text"] {
+  flex: 1 1 7.5rem;
+  min-width: 0;
+  min-height: 1.75rem;
+}
+.exam-prompt-tools .exam-math-groups { display: grid; grid-template-columns: 1fr; margin: 0; gap: .25rem; }
+.exam-prompt-tools .exam-math-group { border: 0; padding: 0; }
+.exam-prompt-tools .exam-math-group > span { flex: 0 0 4.4rem; font-size: .75rem; }
+.exam-prompt-image-size { display: grid; gap: .35rem; padding: .4rem; background: white; border-radius: 8px; }
+.exam-prompt-image-size label { font-size: .8rem; }
+.exam-prompt-tools > .exam-tool-status { grid-column: 1 / -1; }
+.exam-image-tools + .exam-math-palette:not([open]) { padding: .15rem .45rem; background: transparent; border: 0; }
+.exam-image-tools + .exam-math-palette summary { font-size: .75rem; }
+.exam-choice-advanced { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .45rem; }
+@media (max-width: 550px) {
+  .exam-prompt-tools { grid-template-columns: minmax(0, 1fr); }
+  .exam-prompt-image-size { display: flex; flex-wrap: wrap; align-items: end; }
+}

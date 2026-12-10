@@ -665,8 +665,31 @@ export function enhanceExamField(field, db, shortcuts = false) {
   const pasteHint = document.createElement('small');
   pasteHint.textContent = 'วางรูปจากคลิปบอร์ดได้ด้วย Ctrl+V';
   pasteHint.className = 'exam-paste-hint';
-  imageTools.append(pasteHint, message);
-  return tools;
+    if (shortcuts) {
+    const layout = document.createElement('div');
+    layout.className = 'exam-prompt-tools';
+    const top = document.createElement('div');
+    top.className = 'exam-prompt-tool-row';
+    const sizing = document.createElement('div');
+    sizing.className = 'exam-prompt-image-size';
+    sizeLabel.prepend('ขนาดแสดงผลรูป');
+    sizing.append(sizeLabel, pasteHint);
+    top.append(...paletteActions.children, ...formatTools.children, ...imageTools.children);
+    layout.append(top, groups, sizing, message);
+    palette.append(layout);
+    paletteActions.remove();
+    formatTools.remove();
+    imageTools.remove();
+  } else {
+    const options = document.createElement('div');
+    options.className = 'exam-choice-advanced';
+    options.append(formatTools, description);
+    palette.querySelector('summary').textContent = 'สูตร ตาราง และคำอธิบายรูป';
+    palette.append(options);
+    imageTools.append(pasteHint, message);
+    tools.append(imageTools, palette);
+  }
+return tools;
 }
 
 function appendMath(parent, text) {
