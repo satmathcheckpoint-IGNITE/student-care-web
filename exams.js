@@ -178,6 +178,7 @@ export function createExams(db) {
     const legend = add(fieldset, 'legend', 'ข้อ ' + (index + 1) + ' จาก ' + count);
     legend.tabIndex = -1;
     const prompt = add(fieldset, 'div');
+    prompt.className = 'exam-question-text';
     if (preview && !question.prompt) add(prompt, 'p', 'ยังไม่ได้พิมพ์โจทย์').className = 'muted';
     else renderExamContent(prompt, question.prompt, db, preview?.images);
     if (question.kind === 'grid') {

@@ -372,3 +372,12 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-image-usage ul { max-height: 10rem; overflow: auto; padding-inline-start: 1.2rem; }
 .exam-image-usage li + li { margin-top: .35rem; }
 .exam-image-usage li { overflow-wrap: anywhere; }
+
+.exam-attempt .exam-question-text,
+.exam-attempt .exam-choice-content {
+  font-family: Arial, "Noto Sans Thai", system-ui, sans-serif;
+  font-size: clamp(1.0625rem, 1rem + .35vw, 1.25rem);
+  font-weight: 400;
+  line-height: 1.55;
+  color: #141414;
+}
