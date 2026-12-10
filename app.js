@@ -1,7 +1,7 @@
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar } from './calendar.js?v=12';
 import { createOperations } from './operations.js?v=2';
-import { createExams } from './exams.js?v=42';
+import { createExams } from './exams.js?v=43';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');

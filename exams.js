@@ -256,7 +256,7 @@ export function createExams(db) {
       unlink.type = 'button';
       unlink.className = 'secondary exam-remove';
       unlink.addEventListener('click', async () => {
-        if (!window.confirm('ยกเลิกการผูกชุดฝึกของ “' + source.title + '” หรือไม่? แบบฝึกที่มอบหมายแล้วจะยังอยู่')) return;
+        if (!window.confirm('ยกเลิกการผูกชุดฝึกไหม')) return;
         const controls = [...form.querySelectorAll('button, select')];
         for (const control of controls) control.disabled = true;
         const result = await db.rpc('admin_unlink_exam_practice', { p_source: source.id });
