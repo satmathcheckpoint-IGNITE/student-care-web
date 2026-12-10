@@ -1,4 +1,4 @@
-import { enhanceExamField, renderExamContent, validGridAnswer } from './exam-content.js?v=8';
+import { enhanceExamField, renderExamContent, validGridAnswer } from './exam-content.js?v=9';
 
 const byId = id => document.getElementById(id);
 const labels = ['A', 'B', 'C', 'D'];
@@ -223,6 +223,25 @@ export function createExams(db) {
         button.setAttribute('aria-label', label + ' ' + exam.title);
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
+      const remove = add(row, 'button', 'ลบชุดข้อสอบ');
+      remove.type = 'button';
+      remove.className = 'secondary exam-remove';
+      remove.setAttribute('aria-label', 'ลบชุดข้อสอบ ' + exam.title);
+      remove.addEventListener('click', async () => {
+        if (saveButton.disabled || !window.confirm('ลบชุด “' + exam.title + '” หรือไม่? ทุกคนที่กำลังทำชุดนี้จะส่งคำตอบต่อไม่ได้')) return;
+        remove.disabled = true;
+        const { data, error } = await db.rpc('admin_remove_exam_set', { p_exam_id: exam.id });
+        if (owner !== user) return;
+        if (error || data !== 'removed') {
+          remove.disabled = false;
+          message.textContent = 'ลบชุดข้อสอบไม่สำเร็จ';
+          return;
+        }
+        loadVersion++;
+        if (selectedExam?.id === exam.id) resetDraft();
+        row.remove();
+        message.textContent = 'ลบชุดข้อสอบแล้ว';
+      });
     }
   }
 
@@ -387,6 +406,7 @@ export function createExams(db) {
       none: 'รอบนี้ยังไม่มีชุดข้อสอบ',
       closed: 'ปิดรับคำตอบแล้ว',
       expired: 'หมดเวลาทำข้อสอบแล้ว',
+      removed: 'ข้อสอบสิ้นสุดแล้ว เนื่องจากแอดมินลบชุดข้อสอบ',
       submitted: 'ส่งคำตอบแล้ว',
       denied: 'บัญชีนี้ไม่มีสิทธิ์เปิดข้อสอบของรอบนี้',
     };
@@ -519,7 +539,30 @@ export function createExams(db) {
       persist();
     }
 
+    function endRemoved() {
+      stopAttempt();
+      try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
+      form.remove();
+      status.textContent = messages.removed;
+    }
+
+    let checkingRemoval = false;
+    async function checkRemoval() {
+      if (document.hidden || pending || checkingRemoval || request !== dialogRequest || !form.isConnected) return;
+      checkingRemoval = true;
+      try {
+        const result = await db.rpc('slot_exam_was_removed', { p_slot_id: slot.id });
+        if (!result.error && result.data === true && request === dialogRequest && form.isConnected && !pending) endRemoved();
+      } catch {
+        // A failed status check is retried on the next interval.
+      } finally {
+        checkingRemoval = false;
+      }
+    }
+
     render();
+    const removalTimer = window.setInterval(() => void checkRemoval(), 3000);
+    document.addEventListener('visibilitychange', checkRemoval);
     const timer = window.setInterval(() => {
       checkpoint();
       displayTime();
@@ -532,6 +575,8 @@ export function createExams(db) {
     window.addEventListener('pagehide', checkpoint);
     stopAttempt = () => {
       window.clearInterval(timer);
+      window.clearInterval(removalTimer);
+      document.removeEventListener('visibilitychange', checkRemoval);
       window.removeEventListener('pagehide', checkpoint);
       checkpoint();
       stopAttempt = () => {};
@@ -560,6 +605,10 @@ export function createExams(db) {
         p_slot_id: slot.id, p_answers: answers, p_elapsed_ms: elapsed,
       });
       if (request !== dialogRequest) return;
+      if (outcome === 'removed') {
+        endRemoved();
+        return;
+      }
       if (error || outcome !== 'submitted') {
         lastTick = performance.now();
         pending = false;
@@ -582,6 +631,7 @@ export function createExams(db) {
     picker.required = false;
     selectOption(picker, 'ไม่มีชุดข้อสอบ', '');
     for (const exam of sets) selectOption(picker, exam.title, exam.id);
+    if (data.archived) selectOption(picker, (data.exam_title || 'ชุดข้อสอบ') + ' (ลบแล้ว)', data.exam_id);
     picker.value = data.exam_id || '';
     const button = add(form, 'button', 'บันทึกการผูกชุดข้อสอบ');
     form.addEventListener('submit', async event => {

@@ -219,3 +219,4 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-text-line.exam-centered-text,
 .exam-choice-content > .exam-text-line.exam-centered-text:first-child { display: block; text-align: center; font-style: normal; }
 .exam-blank-line { display: block; height: 1.5em; }
+.exam-remove { color: #9b2334; }

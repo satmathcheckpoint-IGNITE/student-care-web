@@ -437,10 +437,8 @@ export function enhanceExamField(field, db, shortcuts = false) {
   const message = document.createElement('span');
   message.setAttribute('role', 'status');
   tools.append(message);
-  file.addEventListener('change', async () => {
-    const selected = file.files[0];
-    file.value = '';
-    if (!selected) return;
+  async function selectImage(selected) {
+    if (!selected || upload.disabled || field.readOnly) return;
 
     if (!imageTypes.includes(selected.type) || selected.size > maxSourceBytes || !selected.size) {
       message.textContent = 'เลือกรูป PNG, JPG หรือ WebP ขนาดต้นฉบับไม่เกิน 20 MB';
@@ -488,7 +486,22 @@ export function enhanceExamField(field, db, shortcuts = false) {
     } finally {
       upload.disabled = false;
     }
+  }
+  file.addEventListener('change', () => {
+    const selected = file.files[0];
+    file.value = '';
+    void selectImage(selected);
   });
+  field.addEventListener('paste', event => {
+    if (field.readOnly || !event.clipboardData) return;
+    const image = Array.from(event.clipboardData.items).find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile();
+    if (!image) return;
+    event.preventDefault();
+    void selectImage(image);
+  });
+  const pasteHint = document.createElement('small');
+  pasteHint.textContent = 'วางรูปจากคลิปบอร์ดได้ด้วย Ctrl+V';
+  tools.append(pasteHint);
   return tools;
 }
 
