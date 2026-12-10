@@ -431,7 +431,7 @@ export function enhanceExamField(field, db, shortcuts = false) {
     insert(mathContext(field.selectionStart) ? formula : '$' + formula + '$');
   }
 
-  function formatSelection(command, fallback) {
+  function overlineSelection() {
     const from = field.selectionStart;
     const to = field.selectionEnd;
     const raw = field.value.slice(from, to);
@@ -439,29 +439,41 @@ export function enhanceExamField(field, db, shortcuts = false) {
       message.textContent = 'เลือกข้อความในบรรทัดเดียวเพื่อจัดรูปแบบ';
       return;
     }
-    if (!raw.trim() && !fallback) {
-      message.textContent = 'ลากคลุมตัวอักษรที่ต้องการทำเอียงก่อน';
-      return;
-    }
     const trimmed = raw.trim();
     const math = trimmed.match(/^(\$\$?)(.+?)\1$/);
-    const selected = math?.[2] || trimmed || fallback;
+    const selected = math?.[2] || trimmed || 'AB';
     if (selected.includes('$')) {
       message.textContent = 'เลือกข้อความหรือสมการเดียวเพื่อจัดรูปแบบ';
       return;
     }
-    const formula = '\\' + command + '{' + selected + '}';
+    const formula = '\\overline{' + selected + '}';
     const delimiter = math?.[1] || (mathContext(from) ? '' : '$');
     const prefix = raw ? raw.match(/^\s*/)[0] : '';
     const suffix = trimmed ? raw.match(/\s*$/)[0] : '';
     insert(prefix + delimiter + formula + delimiter + suffix);
   }
 
-  addButton(tools, 'เอียง', () => formatSelection('mathit'));
-  field.addEventListener('keydown', event => {
-    if (field.readOnly || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'i') return;
-    event.preventDefault();
-    formatSelection('mathit');
+  addButton(palette, '$ $', () => {
+    const { value, selectionStart: from, selectionEnd: to } = field;
+    const raw = value.slice(from, to);
+    if (/\r|\n/.test(raw)) {
+      message.textContent = 'เลือกข้อความในบรรทัดเดียวเพื่อใส่ $ $';
+      return;
+    }
+    if (mathContext(from) || raw.includes('$')) {
+      message.textContent = 'ข้อความนี้อยู่ในสมการหรือมีเครื่องหมาย $ อยู่แล้ว';
+      return;
+    }
+    if (!raw) {
+      insert('$$', from, to);
+      if (field.value !== value) field.setSelectionRange(from + 1, from + 1);
+      return;
+    }
+    const selected = raw.trim();
+    if (!selected) return;
+    const prefix = raw.match(/^\s*/)[0];
+    const suffix = raw.match(/\s*$/)[0];
+    insert(prefix + '$' + selected + '$' + suffix, from, to);
   });
 
   for (const [group, items] of mathGroups) {
@@ -472,7 +484,7 @@ export function enhanceExamField(field, db, shortcuts = false) {
     row.append(label);
     palette.append(row);
     for (const [name, formula] of items) {
-      const action = name === 'เส้นตรงระหว่างจุด' ? () => formatSelection('overline', 'AB') : () => insertMath(formula);
+      const action = name === 'เส้นตรงระหว่างจุด' ? overlineSelection : () => insertMath(formula);
       const button = addButton(row, name, action);
       button.title = name;
       button.setAttribute('aria-label', name);
