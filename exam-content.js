@@ -231,7 +231,7 @@ function showImageLibrary(db, choose) {
     back.disabled = true;
     next.disabled = true;
     message.textContent = 'กำลังโหลดรูป…';
-    const { data, error } = await db.rpc('admin_search_exam_images', { p_query: query, p_offset: start });
+    const { data, error } = await db.rpc('admin_search_exam_image_usage', { p_query: query, p_offset: start });
     if (!dialog.open || version !== request) return;
     if (error || !data) {
       message.textContent = 'โหลดคลังรูปไม่สำเร็จ';
@@ -269,7 +269,27 @@ function showImageLibrary(db, choose) {
       save.type = 'submit';
       save.textContent = 'บันทึกชื่อ';
       editForm.append(editLabel, save);
-      card.append(image, name, meta);
+      const usage = document.createElement('details');
+      usage.className = 'exam-image-usage';
+      const summary = document.createElement('summary');
+      summary.textContent = 'ดูตำแหน่งที่ใช้รูป';
+      usage.append(summary);
+      if (item.usage_count > 0) {
+        const list = document.createElement('ul');
+        for (const use of item.usage) {
+          const row = document.createElement('li');
+          const location = use.choice ? 'ตัวเลือก ' + String.fromCharCode(64 + use.choice) : 'โจทย์';
+          row.textContent = use.title + (use.archived ? ' (เก็บถาวร)' : '') +
+            ' · ข้อ ' + use.question + ' · ' + location + (use.count > 1 ? ' ×' + use.count : '');
+          list.append(row);
+        }
+        usage.append(list);
+      } else {
+        const empty = document.createElement('p');
+        empty.textContent = 'ยังไม่ได้ใช้ในชุดข้อสอบที่บันทึกไว้';
+        usage.append(empty);
+      }
+      card.append(image, name, meta, usage);
       const edit = addButton(card, 'ตั้งชื่อรูป', () => {
         editForm.hidden = !editForm.hidden;
         if (!editForm.hidden) {
@@ -281,7 +301,7 @@ function showImageLibrary(db, choose) {
       edit.setAttribute('aria-label', 'ตั้งชื่อ' + label);
       card.append(editForm);
       const describe = () => {
-        name.textContent = item.image_title || 'ยังไม่ได้ตั้งชื่อ';
+        name.textContent = (item.image_title || 'ยังไม่ได้ตั้งชื่อ') + ' (' + item.usage_count + ')';
         image.alt = item.image_title || label;
       };
       describe();

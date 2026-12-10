@@ -366,3 +366,9 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
   .exam-prompt-tools { grid-template-columns: minmax(0, 1fr); }
   .exam-prompt-image-size { display: flex; flex-wrap: wrap; align-items: end; }
 }
+
+.exam-image-usage { border-top: 1px solid var(--line); padding-top: .4rem; font-size: .8rem; }
+.exam-image-usage summary { cursor: pointer; font-weight: 700; }
+.exam-image-usage ul { max-height: 10rem; overflow: auto; padding-inline-start: 1.2rem; }
+.exam-image-usage li + li { margin-top: .35rem; }
+.exam-image-usage li { overflow-wrap: anywhere; }
