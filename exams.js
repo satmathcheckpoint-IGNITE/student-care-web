@@ -907,6 +907,17 @@ desmos.href = 'https://www.desmos.com/calculator';
   reportExam.addEventListener('change', renderReports);
   refreshDashboard.addEventListener('click', () => void showReports());
 
+  async function calendarExamSets() {
+    const result = await db.rpc('admin_exam_sets_with_duration');
+    if (result.error) return result;
+    const links = await Promise.all(result.data.map(exam =>
+      db.rpc('admin_exam_practice_link', { p_source: exam.id })));
+    const failed = links.find(link => link.error);
+    if (failed) return failed;
+    const practiceIds = new Set(links.map(link => link.data?.practice_id));
+    return { data: result.data.filter(exam => !practiceIds.has(exam.id)) };
+  }
+
   function showAdmin(slot, data, sets, request) {
     add(body, 'p', 'ข้อสอบเปิด ' + thaiTime.format(new Date(data.opens_at)) + ' เวลาไทย');
     const form = add(body, 'form');
@@ -914,7 +925,12 @@ desmos.href = 'https://www.desmos.com/calculator';
     picker.required = false;
     selectOption(picker, 'ไม่มีชุดข้อสอบ', '');
     for (const exam of sets) selectOption(picker, exam.title, exam.id);
-    if (data.archived) selectOption(picker, (data.exam_title || 'ชุดข้อสอบ') + ' (ลบแล้ว)', data.exam_id);
+    if (data.exam_id && !sets.some(exam => exam.id === data.exam_id)) {
+      const suffix = data.archived ? ' (ลบแล้ว)' : ' (ชุดฝึกที่ผูกกับรอบไว้แล้ว)';
+      const current = new Option((data.exam_title || 'ชุดข้อสอบ') + suffix, data.exam_id);
+      current.disabled = true;
+      picker.add(current);
+    }
     picker.value = data.exam_id || '';
     const button = add(form, 'button', 'บันทึกการผูกชุดข้อสอบ');
     form.addEventListener('submit', async event => {
@@ -1101,7 +1117,7 @@ dialog.addEventListener('close', () => {
       if (!dialog.open) dialog.showModal();
       const [exam, sets] = await Promise.all([
         db.rpc('slot_exam', { p_slot_id: slot.id }),
-        admin ? db.rpc('admin_exam_sets_with_duration') : Promise.resolve({ data: [] }),
+        admin ? calendarExamSets() : Promise.resolve({ data: [] }),
       ]);
       if (request !== dialogRequest) return;
       if (exam.error || sets.error) {
