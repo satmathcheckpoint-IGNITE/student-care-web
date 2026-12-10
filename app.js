@@ -1,5 +1,6 @@
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=11';
+import { createCalendar } from './calendar.js?v=12';
+import { createOperations } from './operations.js?v=1';
 import { createExams } from './exams.js?v=37';
 
 const byId = (id) => document.getElementById(id);
@@ -12,6 +13,7 @@ const dateFormat = new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
 });
 let db;
 let calendar;
+let operations;
 let exams;
 let currentUser = null;
 let signedInUser = null;
@@ -69,6 +71,9 @@ async function selectSection(section) {
   const user = currentUser;
   if (!user?.[section]) return;
   activeSection = section;
+  byId('operations').hidden = section !== 'operations';
+  byId('show-operations').setAttribute('aria-pressed', String(section === 'operations'));
+  if (section !== 'operations') operations.clear();
   const booking = section === 'booking';
   const papers = section === 'papers';
   byId('calendar').hidden = !booking;
@@ -82,6 +87,7 @@ async function selectSection(section) {
   byId('show-exams').setAttribute('aria-pressed', String(section === 'exams'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
   if (section === 'appointments') return loadAppointments();
+  if (section === 'operations') return operations.load();
   if (section === 'reports') return exams.showReports();
   if (section === 'exams') return exams.showSets();
   if (!papers) return;
@@ -115,6 +121,7 @@ byId('show-bookings').addEventListener('click', () => selectSection('booking'));
 byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
 byId('show-papers').addEventListener('click', () => selectSection('papers'));
 byId('show-exams').addEventListener('click', () => selectSection('exams'));
+byId('show-operations').addEventListener('click', () => selectSection('operations'));
 byId('show-reports').addEventListener('click', () => selectSection('reports'));
 
 let viewVersion = 0;
@@ -125,6 +132,7 @@ async function showSession(authUser) {
   currentUser = null;
   calendar.showFor(null);
   exams.setUser(null);
+  operations.clear();
   upcoming.replaceChildren();
   history.replaceChildren();
   byId('paper-links').replaceChildren();
@@ -162,7 +170,7 @@ async function showSession(authUser) {
     return;
   }
   const admin = data.role === 'admin';
-  currentUser = { ...data, ...rights, exams: admin, reports: admin, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, appointments: data.role === 'student' && rights.booking };
   exams.setUser(currentUser);
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Check Point';
   byId('identity').textContent = data.display_name;
@@ -170,6 +178,7 @@ async function showSession(authUser) {
   byId('show-bookings').hidden = !rights.booking;
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
+  byId('show-operations').hidden = !admin;
   byId('show-reports').hidden = !admin;
   notify('');
   selectSection(rights.booking ? 'booking' : 'papers');
@@ -279,7 +288,8 @@ async function start() {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     db = createClient(projectUrl, publishableKey);
     exams = createExams(db);
-    calendar = createCalendar(db, slot => exams.open(slot));
+    operations = createOperations(db);
+  calendar = createCalendar(db, slot => exams.open(slot));
     db.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT' && signedInUser) {
         setTimeout(() => showSession(null), 0);

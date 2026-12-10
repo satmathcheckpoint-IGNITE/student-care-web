@@ -407,3 +407,30 @@ body:has(#login:not([hidden])) .brand-icon { background: var(--login-gold); colo
 #login input { border-color: #cdb8a8; }
 #login .access-content form button { background: var(--login-gold); color: #291b0c; }
 #login :focus-visible { outline-color: var(--login-red); }
+
+body:has(#dashboard:not([hidden])),
+body:has(#claim:not([hidden])) {
+  --navy: #77171b;
+  --lime: #ffc629;
+  --line: #ead9c8;
+  --muted: #66524b;
+  min-height: 100dvh;
+  background: #faf4e9;
+  color: #281b1b;
+}
+body:has(#dashboard:not([hidden])) .bar { background: #fffaf1; }
+body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
+#dashboard .calendar-cell, #calendar-day-details { background: #f7ecdf; }
+#dashboard .calendar-cell[aria-pressed="true"] { background: #77171b; border-color: #77171b; color: white; }
+#dashboard .calendar-cell[aria-current="date"]:not([aria-pressed="true"]) { border-color: #b37712; }
+#dashboard #calendar-day-details article { border-left-color: #d29711; }
+.calendar-owner-tag { max-width: 100%; padding: .08rem .32rem; border-radius: 5px; background: #ffe3a0; color: #4d260b; font-size: .72rem; overflow-wrap: anywhere; }
+.operation-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+.operation-round { padding: .85rem; border: 1px solid var(--line); border-radius: 12px; }
+.operation-round + .operation-round { margin-top: .8rem; }
+.operation-round h3 { margin: 0; color: var(--navy); }
+.operation-table { overflow-x: auto; margin-top: .85rem; }
+.operation-table table { width: 100%; border-collapse: collapse; }
+.operation-table caption { text-align: start; font-weight: 700; margin-bottom: .4rem; }
+.operation-table td, .operation-table th { text-align: start; padding: .5rem; border-bottom: 1px solid var(--line); }
+.operation-table thead { background: #f7ecdf; }

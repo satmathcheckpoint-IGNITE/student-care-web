@@ -161,18 +161,23 @@ export function createCalendar(db, openExam) {
         p_end: new Date(Math.min(start + 7 * DAY, monthEnd) - BANGKOK_OFFSET).toISOString(),
       }));
     }
-    const results = await Promise.all(requests);
+    const ownersRequest = user.role === 'admin' ? db.rpc('admin_slot_owners', {
+      p_start: new Date(month - BANGKOK_OFFSET).toISOString(),
+      p_end: new Date(monthEnd - BANGKOK_OFFSET).toISOString(),
+    }) : null;
+    const [results, owners] = await Promise.all([Promise.all(requests), ownersRequest]);
     if (version !== request) return;
     if (results.some(result => result.error)) {
       status.textContent = 'โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่';
       return;
     }
-    status.textContent = '';
+    status.textContent = owners?.error ? 'โหลดผู้รับผิดชอบไม่สำเร็จ' : '';
+    const ownerNames = new Map((owners?.data || []).map(row => [row.slot_id, row.names]));
     slotsByDay = new Map();
     for (const slot of results.flatMap(result => result.data)) {
       const key = Date.parse(localInput(slot.starts_at).slice(0, 10));
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
-      slotsByDay.get(key).push(slot);
+      slotsByDay.get(key).push({ ...slot, owners: ownerNames.get(slot.id) || [], ownersLoaded: !owners?.error });
     }
     renderMonth(monthEnd);
     renderDay();
@@ -196,6 +201,11 @@ export function createCalendar(db, openExam) {
       if (date === today) cell.setAttribute('aria-current', 'date');
       if (slots) {
         add(cell, 'span', titles.join(' · ')).className = 'calendar-cell-title';
+        if (user.role === 'admin') {
+          const names = [...new Set(slots.filter(slot => slot.is_open).flatMap(slot => slot.owners))];
+          for (const name of names) add(cell, 'span', name).className = 'calendar-owner-tag';
+          if (names.length) cell.setAttribute('aria-label', cell.getAttribute('aria-label') + ' · ผู้รับผิดชอบ ' + names.join(', '));
+        }
         if (slots.some(slot => slot.booked_by_me)) cell.classList.add('calendar-booked');
       }
       cell.addEventListener('click', () => {
@@ -245,6 +255,26 @@ export function createCalendar(db, openExam) {
       if (slot === summary) add(item, 'p', summary.day_count + '/20 จองแล้ว').className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
       if (user.role === 'admin') {
+        if (slot.ownersLoaded) {
+          const ownerEditor = add(item, 'details', '');
+          add(ownerEditor, 'summary', slot.owners.length ? 'ผู้รับผิดชอบ · ' + slot.owners.join(', ') : 'ตั้งผู้รับผิดชอบ');
+          const ownerForm = add(ownerEditor, 'form', '');
+          const label = add(ownerForm, 'label', 'ชื่อผู้รับผิดชอบ (คั่นด้วยจุลภาค)');
+          const input = add(label, 'input', '');
+          input.maxLength = 300;
+          input.value = slot.owners.join(', ');
+          const save = add(ownerForm, 'button', 'บันทึกผู้รับผิดชอบ');
+          const feedback = add(ownerForm, 'p', '');
+          feedback.setAttribute('role', 'status');
+          ownerForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            save.disabled = true;
+            const result = await db.rpc('admin_save_slot_owners', { p_slot: slot.id, p_names: input.value });
+            save.disabled = false;
+            if (result.error || !result.data) feedback.textContent = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
+            else if (ownerForm.isConnected) await load();
+          });
+        }
         if (!slot.is_open) add(item, 'p', 'ปิดช่วงเวลา').className = 'muted';
         const control = add(item, 'button', 'แก้ไข');
         control.type = 'button';
