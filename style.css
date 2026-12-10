@@ -438,3 +438,23 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 .exam-practice-picker { max-width: 36rem; }
 .exam-practice-pairs { display: grid; gap: .5rem; max-height: 42vh; overflow: auto; }
 .exam-practice-pairs label { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+
+#exam-list > li + li { margin-block-start: .5rem; }
+.exam-set-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.exam-practice-branch {
+  position: relative;
+  list-style: none;
+  margin: 0 0 .35rem clamp(.55rem, 3vw, 2rem);
+  padding: .65rem 0 0 clamp(1.25rem, 5vw, 3.4rem);
+}
+.exam-practice-branch::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: clamp(.8rem, 4vw, 2.85rem);
+  height: 1.6rem;
+  border-inline-start: 3px solid var(--navy);
+  border-block-end: 3px solid var(--navy);
+  border-end-start-radius: 5px;
+}

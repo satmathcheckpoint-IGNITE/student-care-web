@@ -292,7 +292,8 @@ export function createExams(db) {
         return;
       }
       picker.close();
-      trigger.textContent = 'แก้ไขการผูกชุดฝึก';
+      await showSets();
+      if (owner !== user) return;
       message.textContent = 'บันทึกการผูกชุดฝึกแล้ว';
     });
     if (!eligible.length) feedback.textContent = 'ต้องมีชุดฝึกอีกชุดที่มีจำนวนข้อเพียงพอ';
@@ -300,7 +301,7 @@ export function createExams(db) {
     picker.showModal();
   }
 
-async function showSets() {
+  async function showSets() {
     if (user?.role !== 'admin') return;
     const owner = user;
     const list = byId('exam-list');
@@ -311,24 +312,51 @@ async function showSets() {
       message.textContent = 'โหลดชุดข้อสอบไม่สำเร็จ';
       return;
     }
-    message.textContent = result.data.length ? '' : 'ยังไม่มีชุดข้อสอบ';
-    for (const exam of result.data) {
-      const row = add(list, 'li');
+    const sets = result.data;
+    const links = await Promise.all(sets.map(exam => db.rpc('admin_exam_practice_link', { p_source: exam.id })));
+    if (owner !== user) return;
+    const byExamId = new Map(sets.map(exam => [exam.id, exam]));
+    const targets = new Map();
+    links.forEach(({ data }, i) => {
+      if (byExamId.has(data?.practice_id)) targets.set(sets[i].id, byExamId.get(data.practice_id));
+    });
+    const children = new Set(Array.from(targets.values(), exam => exam.id));
+    list.replaceChildren();
+    message.textContent = links.some(link => link.error) ? 'โหลดการผูกชุดฝึกบางชุดไม่สำเร็จ'
+      : sets.length ? '' : 'ยังไม่มีชุดข้อสอบ';
+    for (const exam of sets) {
+      if (children.has(exam.id) && !targets.has(exam.id)) continue;
+      const group = add(list, 'li');
+      renderRow(group, exam, false);
+      if (targets.has(exam.id)) {
+        const branch = add(group, 'ul');
+        branch.className = 'exam-practice-branch';
+        renderRow(add(branch, 'li'), targets.get(exam.id), true);
+      }
+    }
+
+    function renderRow(parent, exam, linked) {
+      const row = add(parent, 'div');
+      row.className = 'exam-set-row';
       add(row, 'span', exam.title + ' · ' + exam.question_count + ' ข้อ · ' +
         (exam.duration_minutes ? exam.duration_minutes + ' นาที ' : 'ยังไม่ได้กำหนดเวลา '));
       for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
+        if (linked && isCopy) continue;
         const button = add(row, 'button', label);
         button.type = 'button';
         button.className = 'secondary';
         button.setAttribute('aria-label', label + ' ' + exam.title);
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
-      const practice = add(row, 'button', 'ผูกชุดฝึกแก้ข้อผิด');
-      practice.type = 'button';
-      practice.className = 'secondary';
-      practice.setAttribute('aria-label', 'ผูกชุดฝึกแก้ข้อผิด ' + exam.title);
-      practice.addEventListener('click', () => linkPractice(exam, result.data, practice));
-      const remove = add(row, 'button', 'ลบชุดข้อสอบ');
+            if (!linked) {
+        const label = targets.has(exam.id) ? 'แก้ไขการผูกชุดฝึก' : 'ผูกชุดฝึกแก้ข้อผิด';
+        const practice = add(row, 'button', label);
+        practice.type = 'button';
+        practice.className = 'secondary';
+        practice.setAttribute('aria-label', label + ' ' + exam.title);
+        practice.addEventListener('click', () => linkPractice(exam, sets, practice));
+      }
+const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       remove.type = 'button';
       remove.className = 'secondary exam-remove';
       remove.setAttribute('aria-label', 'ลบชุดข้อสอบ ' + exam.title);
@@ -344,8 +372,8 @@ async function showSets() {
         }
         loadVersion++;
         if (selectedExam?.id === exam.id) resetDraft();
-        row.remove();
-        message.textContent = 'ลบชุดข้อสอบแล้ว';
+        await showSets();
+        if (owner === user) message.textContent = 'ลบชุดข้อสอบแล้ว';
       });
     }
   }
