@@ -29,6 +29,12 @@ export function createExams(db) {
   const author = byId('exam-author');
   const questions = byId('exam-questions');
   const addButton = byId('exam-add-question');
+  const saveButton = author.querySelector('button[type="submit"]');
+  const resetButton = byId('exam-new');
+  const mode = byId('exam-author-mode');
+  const message = byId('exam-list-status');
+  let selectedExam = null;
+  let loadVersion = 0;
   let user = null;
   let dialogRequest = 0;
   let stopAttempt = () => {};
@@ -64,6 +70,13 @@ export function createExams(db) {
   }
 
   function resetDraft() {
+    loadVersion++;
+    selectedExam = null;
+    mode.textContent = 'สร้างชุดข้อสอบ';
+    saveButton.textContent = 'บันทึกชุดข้อสอบ';
+    resetButton.hidden = true;
+    addButton.hidden = false;
+    author.elements.title.readOnly = false;
     author.reset();
     questions.replaceChildren();
     draft = [];
@@ -74,7 +87,6 @@ export function createExams(db) {
     if (user?.role !== 'admin') return;
     const owner = user;
     const list = byId('exam-list');
-    const message = byId('exam-list-status');
     const result = await db.rpc('admin_exam_sets_with_duration');
     if (owner !== user) return;
     list.replaceChildren();
@@ -85,93 +97,99 @@ export function createExams(db) {
     message.textContent = result.data.length ? '' : 'ยังไม่มีชุดข้อสอบ';
     for (const exam of result.data) {
       const row = add(list, 'li');
-      const label = add(row, 'span');
-      function describe() {
-        label.textContent = exam.title + ' · ' + exam.question_count + ' ข้อ · ' +
-          (exam.duration_minutes ? exam.duration_minutes + ' นาที ' : 'ยังไม่ได้กำหนดเวลา ');
+      add(row, 'span', exam.title + ' · ' + exam.question_count + ' ข้อ · ' +
+        (exam.duration_minutes ? exam.duration_minutes + ' นาที ' : 'ยังไม่ได้กำหนดเวลา '));
+      for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
+        const button = add(row, 'button', label);
+        button.type = 'button';
+        button.className = 'secondary';
+        button.setAttribute('aria-label', label + ' ' + exam.title);
+        button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
-      describe();
-      const edit = add(row, 'button', 'แก้ไขเวลา');
-      edit.type = 'button';
-      edit.className = 'secondary';
-      edit.setAttribute('aria-label', 'แก้ไขเวลา ' + exam.title);
-      const editForm = add(row, 'form');
-      editForm.hidden = true;
-      const minutes = control(editForm, 'เวลาทำข้อสอบ (นาที)', 'input');
-      minutes.type = 'number';
-      minutes.min = '1';
-      minutes.max = '1440';
-      minutes.required = false;
-      add(editForm, 'p', 'เว้นว่างเพื่อให้ส่งได้จนถึงเวลาเริ่มเรียน');
-      const save = add(editForm, 'button', 'บันทึกเวลา');
-      edit.addEventListener('click', () => {
-        editForm.hidden = !editForm.hidden;
-        if (!editForm.hidden) {
-          minutes.value = exam.duration_minutes ?? '';
-          minutes.focus();
-        }
-      });
-      editForm.addEventListener('submit', async event => {
-        event.preventDefault();
-        save.disabled = true;
-        const value = minutes.value === '' ? null : minutes.valueAsNumber;
-        const { data, error } = await db.rpc('admin_set_exam_set_duration', { p_exam_id: exam.id, p_minutes: value });
-        save.disabled = false;
-        if (owner !== user) return;
-        if (error || data !== 'saved') {
-          message.textContent = 'บันทึกเวลาทำข้อสอบไม่สำเร็จ';
-          return;
-        }
-        exam.duration_minutes = value;
-        describe();
-        editForm.hidden = true;
-        edit.focus();
-        message.textContent = 'บันทึกเวลาทำข้อสอบแล้ว';
-      });
-      const copy = add(row, 'button', 'ทำสำเนา');
-      copy.type = 'button';
-      copy.className = 'secondary';
-      copy.setAttribute('aria-label', 'ทำสำเนา ' + exam.title);
-      copy.addEventListener('click', async () => {
-        const hasDraft = author.elements.title.value.trim() || draft.some(q =>
-          q.prompt.value.trim() || q.choices.some(c => c.value.trim()) || q.correct.value !== '');
-        if (hasDraft && !window.confirm('แทนที่แบบร่างที่ยังไม่ได้บันทึกด้วยสำเนาชุดนี้หรือไม่?')) return;
-        copy.disabled = true;
-        const { data, error } = await db.rpc('admin_exam_copy_source', { p_exam_id: exam.id });
-        copy.disabled = false;
-        if (owner !== user) return;
-        if (error || !data) {
-          message.textContent = 'โหลดชุดข้อสอบสำหรับทำสำเนาไม่สำเร็จ';
-          return;
-        }
-        author.reset();
-        questions.replaceChildren();
-        draft = [];
-        for (const question of data) {
-          addQuestion();
-          const entry = draft.at(-1);
-          entry.prompt.value = question.prompt;
-          entry.choices.forEach((choice, index) => { choice.value = question.choices[index]; });
-          entry.correct.value = String(question.correct);
-        }
-        const title = author.elements.title;
-        const prefix = 'สำเนา ';
-        title.value = prefix + exam.title.slice(0, title.maxLength - prefix.length);
-        author.elements.exam_minutes.value = exam.duration_minutes ?? '';
-        message.textContent = 'แก้ไขสำเนาแล้วกดบันทึกชุดข้อสอบ';
-        title.focus();
-        title.select();
-      });
     }
   }
+
+  function hasUnsavedChanges() {
+    const minutes = author.elements.exam_minutes.value;
+    if (selectedExam) return minutes !== String(selectedExam.duration_minutes ?? '');
+    return Boolean(minutes || author.elements.title.value.trim() || draft.some(q =>
+      q.prompt.value.trim() || q.choices.some(c => c.value.trim()) || q.correct.value !== ''));
+  }
+
+  async function loadSet(exam, isCopy, button) {
+    if (saveButton.disabled || (hasUnsavedChanges() && !window.confirm('ละทิ้งการแก้ไขที่ยังไม่ได้บันทึกหรือไม่?'))) return;
+    const version = ++loadVersion;
+    const owner = user;
+    button.disabled = true;
+    const { data, error } = await db.rpc('admin_exam_copy_source', { p_exam_id: exam.id });
+    button.disabled = false;
+    if (version !== loadVersion || owner !== user) return;
+    if (error || !data) {
+      message.textContent = 'โหลดชุดข้อสอบไม่สำเร็จ';
+      return;
+    }
+    questions.replaceChildren();
+    draft = [];
+    for (const question of data) {
+      addQuestion();
+      const entry = draft.at(-1);
+      entry.prompt.value = question.prompt;
+      entry.prompt.readOnly = !isCopy;
+      entry.choices.forEach((choice, index) => {
+        choice.value = question.choices[index];
+        choice.readOnly = !isCopy;
+      });
+      entry.correct.value = String(question.correct);
+      entry.correct.disabled = !isCopy;
+      entry.remove.hidden = !isCopy;
+    }
+
+    selectedExam = isCopy ? null : exam;
+    const title = author.elements.title;
+    title.value = isCopy ? ('สำเนา ' + exam.title).slice(0, title.maxLength) : exam.title;
+    title.readOnly = !isCopy;
+    author.elements.exam_minutes.value = exam.duration_minutes ?? '';
+    mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
+    addButton.hidden = !isCopy;
+    resetButton.hidden = false;
+    saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : 'บันทึกเวลา';
+    message.textContent = '';
+    title.focus();
+    if (isCopy) title.select();
+  }
+
+  resetButton.addEventListener('click', () => {
+    if (saveButton.disabled || (hasUnsavedChanges() && !window.confirm('ละทิ้งการแก้ไขที่ยังไม่ได้บันทึกหรือไม่?'))) return;
+    resetDraft();
+    author.elements.title.focus();
+  });
 
   addButton.addEventListener('click', addQuestion);
   author.addEventListener('submit', async event => {
     event.preventDefault();
     if (user?.role !== 'admin') return;
     const owner = user;
-    const button = author.querySelector('button[type="submit"]');
-    const message = byId('exam-list-status');
+    const button = saveButton;
+    const minutes = author.elements.exam_minutes;
+    const value = minutes.value === '' ? null : minutes.valueAsNumber;
+    if (selectedExam) {
+      const exam = selectedExam;
+      button.disabled = true;
+      try {
+        const { data, error } = await db.rpc('admin_set_exam_set_duration', { p_exam_id: exam.id, p_minutes: value });
+        if (owner !== user) return;
+        if (error || data !== 'saved') {
+          message.textContent = 'บันทึกเวลาทำข้อสอบไม่สำเร็จ';
+          return;
+        }
+        exam.duration_minutes = value;
+        await showSets();
+        if (owner === user && !message.textContent) message.textContent = 'บันทึกเวลาทำข้อสอบแล้ว';
+      } finally {
+        button.disabled = false;
+      }
+      return;
+    }
     const title = author.elements.title.value.trim();
     const values = draft.map(q => ({
       prompt: q.prompt.value.trim(), choices: q.choices.map(c => c.value.trim()), correct: Number(q.correct.value),
@@ -182,9 +200,8 @@ export function createExams(db) {
     }
     button.disabled = true;
     try {
-      const minutes = author.elements.exam_minutes;
       const { error } = await db.rpc('admin_create_exam_with_duration', {
-        p_title: title, p_questions: values, p_minutes: minutes.value === '' ? null : minutes.valueAsNumber,
+        p_title: title, p_questions: values, p_minutes: value,
       });
       if (owner !== user) return;
       if (error) {
