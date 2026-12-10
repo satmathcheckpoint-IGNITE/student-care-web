@@ -1,4 +1,4 @@
-import { enhanceExamField, renderExamContent, validGridAnswer } from './exam-content.js?v=1';
+import { enhanceExamField, renderExamContent, validGridAnswer } from './exam-content.js?v=2';
 
 const byId = id => document.getElementById(id);
 const labels = ['A', 'B', 'C', 'D'];
@@ -46,6 +46,7 @@ export function createExams(db) {
     draft.forEach((q, i) => {
       q.legend.textContent = 'ข้อ ' + (i + 1);
       q.remove.disabled = draft.length === 1;
+      q.updatePreview();
     });
     addButton.disabled = draft.length >= 50;
   }
@@ -53,32 +54,59 @@ export function createExams(db) {
   function addQuestion() {
     const row = add(questions, 'fieldset');
     const legend = add(row, 'legend');
-    const kind = control(row, 'รูปแบบคำตอบ', 'select');
+    const layout = add(row, 'div');
+    layout.className = 'exam-edit-layout';
+    const editor = add(layout, 'div');
+    editor.className = 'exam-editor';
+    const kind = control(editor, 'รูปแบบคำตอบ', 'select');
     selectOption(kind, 'เลือกตอบ A–D', 'choice');
     selectOption(kind, 'Grid-in (กรอกตัวเลข)', 'grid');
-    const tags = control(row, 'แท็กบทเรียน (คั่นด้วยจุลภาค)', 'input', 609);
+    const tags = control(editor, 'แท็กบทเรียน (คั่นด้วยจุลภาค)', 'input', 609);
     tags.required = false;
     tags.placeholder = 'Algebra, Quadratic Equations';
-    const prompt = control(row, 'โจทย์', 'textarea', 8000);
-    const tools = [enhanceExamField(prompt, db)];
+    const prompt = control(editor, 'โจทย์', 'textarea', 8000);
+    prompt.rows = 9;
+    prompt.placeholder = 'พิมพ์โจทย์ หรือใช้ปุ่มช่วยแทรกสมการ รูป และตาราง';
+    const tools = [enhanceExamField(prompt, db, true)];
     const choices = labels.map(label => {
-      const choice = control(row, 'ตัวเลือก ' + label, 'textarea', 8000);
+      const choice = control(editor, 'ตัวเลือก ' + label, 'textarea', 8000);
       choice.rows = 2;
       tools.push(enhanceExamField(choice, db));
       return choice;
     });
-    const correct = control(row, 'คำตอบที่ถูก', 'select');
+    const correct = control(editor, 'คำตอบที่ถูก', 'select');
     selectOption(correct, 'เลือกคำตอบ', '');
     labels.forEach((label, index) => selectOption(correct, label, String(index)));
-    const remove = add(row, 'button', 'เอาข้อนี้ออก');
+    const remove = add(editor, 'button', 'เอาข้อนี้ออก');
     remove.type = 'button';
     remove.className = 'secondary';
-    const grid = control(row, 'เฉลย Grid-in', 'input', 32);
+    const grid = control(editor, 'เฉลย Grid-in', 'input', 32);
     grid.placeholder = 'เช่น -3, 0.5 หรือ 1/2';
-    const preview = add(row, 'button', 'ดูตัวอย่างแบบนักเรียน');
+    const preview = add(editor, 'button', 'ดูตัวอย่างแบบนักเรียน');
     preview.type = 'button';
     preview.className = 'secondary';
-    const entry = { legend, kind, tags, prompt, choices, correct, grid, remove, tools, refresh };
+    const pane = add(layout, 'aside');
+    pane.className = 'exam-preview';
+    add(pane, 'h4', 'ตัวอย่างแบบนักเรียน');
+    add(pane, 'p', 'เฉลยที่ไฮไลต์แสดงเฉพาะแอดมิน').className = 'muted';
+    const output = add(pane, 'div');
+    output.className = 'exam-attempt';
+    const images = new Map();
+    let updateTimer;
+    const entry = { legend, kind, tags, prompt, choices, correct, grid, remove, refresh, updatePreview };
+    function updatePreview() {
+      const index = draft.indexOf(entry);
+      if (index === -1) return;
+      output.replaceChildren();
+      const question = readQuestion(entry);
+      const key = question.kind === 'grid' ? grid.value.trim() : correct.value;
+      showQuestion(output, question, index, draft.length, null, () => {}, { key, images });
+    }
+    editor.addEventListener('input', () => {
+      clearTimeout(updateTimer);
+      updateTimer = setTimeout(updatePreview, 120);
+    });
+    editor.addEventListener('change', updatePreview);
     function refresh() {
       const isGrid = kind.value === 'grid';
       choices.forEach((choice, index) => {
@@ -91,6 +119,7 @@ export function createExams(db) {
       grid.required = isGrid;
       grid.parentElement.hidden = !isGrid;
       tools[0].hidden = prompt.readOnly;
+      updatePreview();
     }
     kind.addEventListener('change', refresh);
     refresh();
@@ -107,6 +136,7 @@ export function createExams(db) {
     draft.push(entry);
     remove.addEventListener('click', () => {
       draft = draft.filter(question => question !== entry);
+      clearTimeout(updateTimer);
       row.remove();
       updateQuestions();
     });
@@ -124,15 +154,19 @@ export function createExams(db) {
     };
   }
 
-  function showQuestion(parent, question, index, count, answer, onAnswer) {
+  function showQuestion(parent, question, index, count, answer, onAnswer, preview = null) {
     const fieldset = add(parent, 'fieldset');
     const legend = add(fieldset, 'legend', 'ข้อ ' + (index + 1) + ' จาก ' + count);
     legend.tabIndex = -1;
-    renderExamContent(add(fieldset, 'div'), question.prompt, db);
+    const prompt = add(fieldset, 'div');
+    if (preview && !question.prompt) add(prompt, 'p', 'ยังไม่ได้พิมพ์โจทย์').className = 'muted';
+    else renderExamContent(prompt, question.prompt, db, preview?.images);
     if (question.kind === 'grid') {
       const input = control(fieldset, 'คำตอบ Grid-in', 'input', 32);
       input.required = false;
       input.value = answer ?? '';
+      input.disabled = Boolean(preview);
+      if (preview?.key) add(fieldset, 'p', 'เฉลย ' + preview.key).className = 'exam-preview-key';
       add(fieldset, 'small', 'กรอกจำนวนเต็ม ทศนิยม หรือเศษส่วน เช่น 1/2');
       input.addEventListener('input', () => onAnswer(input.value.trim() || null));
       return;
@@ -141,12 +175,14 @@ export function createExams(db) {
       const label = add(fieldset, 'label');
       const radio = add(label, 'input');
       radio.type = 'radio';
-      radio.name = 'answer';
+      if (preview) radio.disabled = true;
+      else radio.name = 'answer';
+      if (preview?.key === String(i)) label.classList.add('exam-preview-key');
       radio.checked = answer === i;
       radio.addEventListener('change', () => onAnswer(i));
       const content = add(label, 'span', labels[i] + '. ');
       content.className = 'exam-choice-content';
-      renderExamContent(content, choice, db);
+      renderExamContent(content, choice, db, preview?.images);
     });
   }
 

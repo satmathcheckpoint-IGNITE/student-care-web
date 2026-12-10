@@ -19,7 +19,7 @@ export function validGridAnswer(value) {
   return Boolean(fraction && /[1-9]/.test(fraction[1]));
 }
 
-export function enhanceExamField(field, db) {
+export function enhanceExamField(field, db, shortcuts = false) {
   const tools = document.createElement('div');
   tools.className = 'exam-toolbar rich-tools';
   field.parentElement.after(tools);
@@ -29,12 +29,18 @@ export function enhanceExamField(field, db) {
       return;
     }
     field.setRangeText(content, from, to, 'end');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
     field.focus();
   };
   addButton(tools, 'สมการ', () => {
     const formula = window.prompt('ใส่สมการ LaTeX เช่น x^2 หรือ \\frac{1}{2}', field.value.slice(field.selectionStart, field.selectionEnd));
     if (formula?.trim()) insert('$' + formula.trim() + '$');
   });
+  if (shortcuts) {
+    addButton(tools, 'x²', () => insert('$x^{2}$'));
+    addButton(tools, 'เศษส่วน', () => insert('$\\frac{a}{b}$'));
+    addButton(tools, '√', () => insert('$\\sqrt{x}$'));
+  }
   addButton(tools, 'ตาราง', () => insert('\n| หัวข้อ 1 | หัวข้อ 2 |\n| ข้อมูล 1 | ข้อมูล 2 |\n'));
   const file = document.createElement('input');
   file.type = 'file';
@@ -90,7 +96,7 @@ function appendMath(parent, text) {
   }
 }
 
-function appendInline(parent, text, db) {
+function appendInline(parent, text, db, images) {
   let offset = 0;
   for (const match of text.matchAll(imageToken)) {
     appendMath(parent, text.slice(offset, match.index));
@@ -98,7 +104,14 @@ function appendInline(parent, text, db) {
     image.alt = match[2];
     image.className = 'exam-image';
     parent.append(image);
-    void db.storage.from('exam-images').download(match[1]).then(({ data, error }) => {
+    const path = match[1];
+    let pending = images?.get(path);
+    if (!pending) {
+      pending = Promise.resolve(db.storage.from('exam-images').download(path));
+      images?.set(path, pending);
+    }
+    void pending.then(({ data, error }) => {
+      if (error) images?.delete(path);
       if (!image.isConnected) return;
       if (error || !data) {
         image.replaceWith(document.createTextNode('โหลดรูปไม่สำเร็จ · ' + match[2]));
@@ -115,7 +128,7 @@ function appendInline(parent, text, db) {
   appendMath(parent, text.slice(offset));
 }
 
-export function renderExamContent(parent, text, db) {
+export function renderExamContent(parent, text, db, images) {
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     if (!/^\s*\|.*\|\s*$/.test(lines[i])) {
@@ -123,7 +136,7 @@ export function renderExamContent(parent, text, db) {
       const line = document.createElement('span');
       line.className = 'exam-text-line';
       parent.append(line);
-      appendInline(line, lines[i], db);
+      appendInline(line, lines[i], db, images);
       continue;
     }
     const wrapper = document.createElement('span');
@@ -139,7 +152,7 @@ export function renderExamContent(parent, text, db) {
         const el = document.createElement(first ? 'th' : 'td');
         if (first) el.scope = 'col';
         row.append(el);
-        appendInline(el, cell.trim(), db);
+        appendInline(el, cell.trim(), db, images);
       }
       first = false;
     }
