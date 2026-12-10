@@ -159,3 +159,12 @@ button:disabled { opacity: .6; cursor: wait; }
   .access-intro br, .checkpoint-art { display: none; }
   .calendar-form-times { grid-template-columns: 1fr; }
 }
+.exam-toolbar, .exam-question-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: .85rem 0; }
+.exam-toolbar a { margin-inline-start: auto; }
+.exam-question-nav button { min-width: 2.5rem; padding-inline: .55rem; }
+.exam-question-nav .answered { border-color: currentColor; }
+.exam-question-nav [aria-current="step"] { background: var(--navy); color: white; }
+.exam-prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.exam-timing { overflow-x: auto; }
+.exam-timing table { width: 100%; border-collapse: collapse; }
+.exam-timing th, .exam-timing td { padding: .45rem; text-align: start; border-bottom: 1px solid #d9deea; }

@@ -31,6 +31,7 @@ export function createExams(db) {
   const addButton = byId('exam-add-question');
   let user = null;
   let dialogRequest = 0;
+  let stopAttempt = () => {};
   let draft = [];
 
   function updateQuestions() {
@@ -153,6 +154,40 @@ export function createExams(db) {
   });
   resetDraft();
 
+  function formatTime(ms) {
+    if (ms == null) return 'ไม่มีข้อมูลเวลา';
+    const seconds = Math.floor(ms / 1000);
+    return Math.floor(seconds / 60) + ' นาที ' + String(seconds % 60).padStart(2, '0') + ' วินาที';
+  }
+
+  async function showTiming(slot, request, admin = false) {
+    const summary = add(body, 'section');
+    summary.className = 'exam-timing';
+    add(summary, 'h3', 'สรุปเวลาทำข้อสอบ');
+    const note = add(summary, 'p', 'กำลังโหลด…');
+    const { data, error } = await db.rpc('slot_exam_timing', { p_slot_id: slot.id });
+    if (request !== dialogRequest) return;
+    if (error || !data) {
+      note.textContent = 'โหลดสถิติเวลาไม่สำเร็จ';
+      return;
+    }
+    note.textContent = data.average_ms ? '' : 'ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ';
+    if (!note.textContent) note.remove();
+    const table = add(summary, 'table');
+    const header = add(add(table, 'thead'), 'tr');
+    const columns = ['ข้อ'];
+    if (!admin) columns.push('เวลาที่คุณใช้');
+    columns.push('เฉลี่ยของคนที่ตอบถูก');
+    for (const column of columns) add(header, 'th', column).scope = 'col';
+    const rows = add(table, 'tbody');
+    for (let i = 0; i < data.count; i++) {
+      const row = add(rows, 'tr');
+      add(row, 'th', String(i + 1)).scope = 'row';
+      if (!admin) add(row, 'td', formatTime(data.own_ms?.[i]));
+      add(row, 'td', data.average_ms ? formatTime(data.average_ms[i]) : 'รอปิดรับคำตอบ');
+    }
+  }
+
   function showStudent(slot, data, request) {
     const messages = {
       early: 'ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน',
@@ -166,39 +201,163 @@ export function createExams(db) {
       ' · ปิด ' + thaiTime.format(new Date(data.closes_at)) + ' เวลาไทย');
     if (data.status !== 'open') {
       status.textContent = messages[data.status] || 'เปิดข้อสอบไม่สำเร็จ';
+      if (data.status === 'submitted') void showTiming(slot, request);
       return;
     }
+
+    const count = data.questions.length;
+    const storageKey = 'checkpoint-exam:' + user.id + ':' + slot.id;
+    const closes = Date.parse(data.closes_at);
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage is optional. */ }
+    const answers = data.questions.map((_, i) =>
+      Number.isInteger(saved?.answers?.[i]) && saved.answers[i] >= 0 && saved.answers[i] < 4 ? saved.answers[i] : null);
+    const elapsed = data.questions.map((_, i) =>
+      Number.isInteger(saved?.elapsed?.[i]) && saved.elapsed[i] >= 0 && saved.elapsed[i] <= 86400000 ? saved.elapsed[i] : 0);
+    let index = Number.isInteger(saved?.index) && saved.index >= 0 && saved.index < count ? saved.index : 0;
+    let lastTick = performance.now();
+    let pending = false;
     const form = add(body, 'form');
     form.className = 'exam-attempt';
-    data.questions.forEach((question, i) => {
-      const fieldset = add(form, 'fieldset');
-      add(fieldset, 'legend', (i + 1) + '. ' + question.prompt);
-      question.choices.forEach((choice, j) => {
+    const toolbar = add(form, 'div');
+    toolbar.className = 'exam-toolbar';
+    const total = add(toolbar, 'span');
+    const currentTime = add(toolbar, 'span');
+    const desmos = add(toolbar, 'a', 'เปิด Desmos ↗');
+    desmos.href = 'https://www.desmos.com/calculator';
+    desmos.target = '_blank';
+    desmos.rel = 'noopener noreferrer';
+    const page = add(form, 'div');
+    const nav = add(form, 'nav');
+    nav.className = 'exam-question-nav';
+    nav.setAttribute('aria-label', 'เลือกข้อสอบ');
+    const footer = add(form, 'div');
+    footer.className = 'exam-toolbar';
+
+    function accountTime() {
+      const now = performance.now();
+      const untilClosed = Math.max(0, closes - Date.now() + (now - lastTick));
+      if (!pending) elapsed[index] += Math.round(Math.min(now - lastTick, untilClosed));
+      lastTick = now;
+    }
+
+    function persist() {
+      try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed })); } catch { /* Storage is optional. */ }
+    }
+
+    function displayTime() {
+      total.textContent = 'เวลารวม ' + formatTime(elapsed.reduce((sum, ms) => sum + ms, 0));
+      currentTime.textContent = 'ข้อนี้ ' + formatTime(elapsed[index]);
+    }
+
+    function go(next) {
+      accountTime();
+      index = next;
+      persist();
+      render();
+      page.querySelector('legend').focus();
+    }
+
+    function navButton(parent, label, next) {
+      const button = add(parent, 'button', label);
+      button.type = 'button';
+      button.className = 'secondary';
+      button.disabled = next < 0 || next >= count;
+      button.addEventListener('click', () => go(next));
+      return button;
+    }
+
+    function updateNav() {
+      nav.replaceChildren();
+      answers.forEach((answer, i) => {
+        const button = navButton(nav, String(i + 1), i);
+        button.setAttribute('aria-label', 'ข้อ ' + (i + 1) + (answer === null ? ' ยังไม่ตอบ' : ' ตอบแล้ว'));
+        if (i === index) button.setAttribute('aria-current', 'step');
+        if (answer !== null) button.classList.add('answered');
+      });
+    }
+
+    function render() {
+      page.replaceChildren();
+      const fieldset = add(page, 'fieldset');
+      const legend = add(fieldset, 'legend', 'ข้อ ' + (index + 1) + ' จาก ' + count);
+      legend.tabIndex = -1;
+      const question = data.questions[index];
+      const prompt = add(fieldset, 'p', question.prompt);
+      prompt.className = 'exam-prompt';
+      question.choices.forEach((choice, i) => {
         const label = add(fieldset, 'label');
         const radio = add(label, 'input');
         radio.type = 'radio';
-        radio.name = 'question-' + i;
-        radio.value = String(j);
-        radio.required = true;
-        add(label, 'span', labels[j] + '. ' + choice);
+        radio.name = 'answer';
+        radio.checked = answers[index] === i;
+        radio.addEventListener('change', () => {
+          answers[index] = i;
+          persist();
+          updateNav();
+        });
+        add(label, 'span', labels[i] + '. ' + choice);
       });
-    });
-    const submit = add(form, 'button', 'ส่งคำตอบ');
+      updateNav();
+      footer.replaceChildren();
+      navButton(footer, 'ก่อนหน้า', index - 1);
+      navButton(footer, 'ถัดไป', index + 1);
+      add(footer, 'button', 'ส่งคำตอบ').type = 'submit';
+      displayTime();
+    }
+
+    function checkpoint() {
+      accountTime();
+      persist();
+    }
+
+    render();
+    const timer = window.setInterval(() => {
+      checkpoint();
+      displayTime();
+      if (Date.now() >= closes && !pending) {
+        stopAttempt();
+        form.remove();
+        status.textContent = 'หมดเวลาส่งคำตอบแล้ว';
+      }
+    }, 1000);
+    window.addEventListener('pagehide', checkpoint);
+    stopAttempt = () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', checkpoint);
+      checkpoint();
+      stopAttempt = () => {};
+    };
+
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const answers = new FormData(form);
-      submit.disabled = true;
-      const { data: outcome, error } = await db.rpc('submit_slot_exam', {
-        p_slot_id: slot.id, p_answers: data.questions.map((_, i) => Number(answers.get('question-' + i))),
-      });
-      if (request !== dialogRequest) return;
-      submit.disabled = false;
-      if (error || outcome !== 'submitted') {
-        status.textContent = outcome === 'closed' ? 'หมดเวลาส่งคำตอบแล้ว' : 'ส่งคำตอบไม่สำเร็จ';
+      if (pending) return;
+      const missing = answers.indexOf(null);
+      if (missing !== -1) {
+        go(missing);
+        status.textContent = 'กรุณาตอบให้ครบทุกข้อก่อนส่ง';
         return;
       }
+      if (!window.confirm('ส่งคำตอบชุดนี้หรือไม่? เมื่อส่งแล้วจะแก้ไขคำตอบไม่ได้')) return;
+      checkpoint();
+      pending = true;
+      for (const field of form.querySelectorAll('button, input')) field.disabled = true;
+      const { data: outcome, error } = await db.rpc('submit_timed_slot_exam', {
+        p_slot_id: slot.id, p_answers: answers, p_elapsed_ms: elapsed,
+      });
+      if (request !== dialogRequest) return;
+      if (error || outcome !== 'submitted') {
+        lastTick = performance.now();
+        pending = false;
+        render();
+        status.textContent = outcome === 'closed' ? 'หมดเวลาส่งคำตอบแล้ว' : 'ส่งคำตอบไม่สำเร็จ กรุณาลองใหม่';
+        return;
+      }
+      stopAttempt();
+      try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
       form.remove();
       status.textContent = 'ส่งคำตอบแล้ว';
+      void showTiming(slot, request);
     });
   }
 
@@ -222,6 +381,7 @@ export function createExams(db) {
       status.textContent = !error && result === 'saved' ? 'บันทึกแล้ว'
         : result === 'locked' ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนชุดไม่ได้' : 'บันทึกไม่สำเร็จ';
     });
+    if (data.exam_id) void showTiming(slot, request, true);
     add(body, 'h3', 'คำตอบที่ส่งแล้ว');
     if (!data.submissions.length) add(body, 'p', 'ยังไม่มีผู้ส่งคำตอบ');
     for (const record of data.submissions) {
@@ -233,6 +393,7 @@ export function createExams(db) {
   }
 
   dialog.addEventListener('close', () => {
+    stopAttempt();
     dialogRequest++;
     body.replaceChildren();
   });
@@ -246,6 +407,7 @@ export function createExams(db) {
     },
     async open(slot) {
       if (!user?.booking) return;
+      stopAttempt();
       const request = ++dialogRequest;
       const admin = user.role === 'admin';
       body.replaceChildren();
