@@ -251,6 +251,26 @@ export function createExams(db) {
     feedback.setAttribute('role', 'status');
     const actions = add(form, 'div');
     actions.className = 'actions';
+    if (link) {
+      const unlink = add(actions, 'button', 'ยกเลิกการผูก');
+      unlink.type = 'button';
+      unlink.className = 'secondary exam-remove';
+      unlink.addEventListener('click', async () => {
+        if (!window.confirm('ยกเลิกการผูกชุดฝึกของ “' + source.title + '” หรือไม่? แบบฝึกที่มอบหมายแล้วจะยังอยู่')) return;
+        const controls = [...form.querySelectorAll('button, select')];
+        for (const control of controls) control.disabled = true;
+        const result = await db.rpc('admin_unlink_exam_practice', { p_source: source.id });
+        if (!picker.open || owner !== user) return;
+        if (result.error || !result.data) {
+          for (const control of controls) control.disabled = false;
+          feedback.textContent = 'ยกเลิกการผูกไม่สำเร็จ กรุณาลองใหม่';
+          return;
+        }
+        picker.close();
+        await showSets();
+        if (owner === user) message.textContent = 'ยกเลิกการผูกชุดฝึกแล้ว';
+      });
+    }
     const save = add(actions, 'button', 'บันทึกการผูก');
     save.type = 'submit';
     const cancel = add(actions, 'button', 'ปิด');
@@ -942,17 +962,122 @@ desmos.href = 'https://www.desmos.com/calculator';
     });
   }
 
-  dialog.addEventListener('close', () => {
+    let practiceVersion = 0;
+
+  async function showPractice() {
+    if (user?.role !== 'student' || !user.practice) return;
+    const request = ++practiceVersion;
+    const list = byId('practice-list');
+    const notice = byId('practice-status');
+    list.replaceChildren();
+    notice.textContent = 'กำลังโหลดแบบฝึก…';
+    const { data, error } = await db.rpc('my_exam_practice');
+    if (request !== practiceVersion) return;
+    notice.textContent = error ? 'โหลดแบบฝึกไม่สำเร็จ กรุณาเปิดแท็บอีกครั้ง'
+      : data.length ? '' : 'ยังไม่มีแบบฝึกที่ได้รับมอบหมาย';
+    if (error) return;
+    for (const task of data) {
+      const card = add(list, 'article');
+      card.className = 'operation-round';
+      add(card, 'h3', task.practice_title);
+      add(card, 'p', 'ข้อเดิมที่ฝึกแก้ · ' + task.source_numbers.join(', '));
+      if (task.submitted_at) {
+        add(card, 'p', 'ส่งแล้ว · ' + task.score + '/' + task.source_numbers.length + ' คะแนน');
+      } else {
+        const start = add(card, 'button', 'เปิดแบบฝึก');
+        start.type = 'button';
+        start.addEventListener('click', () => openPractice(task));
+      }
+    }
+  }
+
+  function openPractice(task) {
+    const request = ++dialogRequest;
+    stopAttempt();
+    const title = byId('exam-dialog-title');
+    title.textContent = 'แบบฝึกแก้ข้อผิด';
+    status.textContent = '';
+    body.replaceChildren();
+    add(body, 'h3', task.practice_title);
+    const form = add(body, 'form');
+    form.className = 'exam-attempt';
+    const page = add(form, 'div');
+    page.className = 'exam-active-question';
+    const footer = add(form, 'div');
+    footer.className = 'exam-attempt-footer';
+    const answers = task.questions.map(() => null);
+    let index = 0;
+    let submitting = false;
+
+    function render() {
+      page.replaceChildren();
+      footer.replaceChildren();
+      const count = task.questions.length;
+      add(page, 'p', 'อ้างอิงข้อ ' + task.source_numbers[index] + ' ของชุดเดิม').className = 'muted';
+      showQuestion(page, task.questions[index], index, count, answers[index], answer => { answers[index] = answer; });
+      for (const [text, next] of [['← ก่อนหน้า', index - 1], ['ถัดไป →', index + 1]]) {
+        const button = add(footer, 'button', text);
+        button.type = 'button';
+        button.className = 'secondary';
+        button.disabled = next < 0 || next >= count;
+        button.addEventListener('click', () => {
+          status.textContent = '';
+          index = next;
+          render();
+          page.querySelector('legend').focus();
+        });
+      }
+      add(footer, 'button', 'ส่งแบบฝึก').type = 'submit';
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submitting) return;
+      const missing = answers.findIndex((answer, i) => answer === null ||
+        (task.questions[i].kind === 'grid' && !validGridEntry(answer)));
+      if (missing !== -1) {
+        index = missing;
+        render();
+        status.textContent = 'กรุณาตอบให้ครบและตรวจรูปแบบคำตอบ';
+        page.querySelector('legend').focus();
+        return;
+      }
+      if (!window.confirm('ส่งแบบฝึกชุดนี้หรือไม่?')) return;
+      submitting = true;
+      for (const control of form.querySelectorAll('button, input')) control.disabled = true;
+      const { data, error } = await db.rpc('submit_exam_practice', { p_slot: task.slot_id, p_answers: answers });
+      if (request !== dialogRequest) return;
+      if (error || data !== 'submitted') {
+        submitting = false;
+        render();
+        status.textContent = 'ส่งแบบฝึกไม่สำเร็จ กรุณาลองใหม่';
+        return;
+      }
+      form.remove();
+      status.textContent = 'ส่งแบบฝึกแล้ว';
+      void showPractice();
+    });
+
+    render();
+    dialog.showModal();
+  }
+
+dialog.addEventListener('close', () => {
     stopAttempt();
     dialogRequest++;
+    byId('exam-dialog-title').textContent = 'ข้อสอบ';
     body.replaceChildren();
   });
 
   return {
     showSets,
     showReports,
+    showPractice,
     setUser(profile) {
       user = profile;
+      practiceVersion++;
+      byId('practice-list').replaceChildren();
+      byId('practice-status').textContent = '';
       if (dialog.open) dialog.close();
       if (!profile) {
         resetDraft();

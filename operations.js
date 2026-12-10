@@ -50,27 +50,36 @@ export function createOperations(db) {
       const action = add(row, 'td');
       if (!student.submitted_at) {
         action.textContent = '—';
-      } else if (student.acknowledged_at) {
+      } else if (student.practice_numbers) {
+        action.textContent = (student.practice_submitted_at ? 'ส่งแบบฝึกแล้ว' : 'มอบหมายแล้ว') +
+          ' · ข้อ ' + student.practice_numbers.join(', ');
+      } else if (student.acknowledged_at && !wrong?.length) {
         action.textContent = 'รับทราบแล้ว · ' + time.format(new Date(student.acknowledged_at));
       } else {
+        if (wrong?.length && !round.practice_title) {
+          action.textContent = 'กรุณาผูกชุดฝึกก่อน';
+          continue;
+        }
+        if (wrong?.length) add(action, 'p', 'แบบฝึกข้อ ' + wrong.join(', ') + ' จากชุดเดิม');
         const button = add(action, 'button', 'รับทราบ');
         button.type = 'button';
         button.setAttribute('aria-label', 'รับทราบผลสอบของ ' + student.name);
         button.addEventListener('click', async () => {
           button.disabled = true;
-          const { data, error } = await db.rpc('admin_acknowledge_exam', { p_slot: round.id, p_student: student.id });
+          const { data, error } = await db.rpc('admin_acknowledge_and_assign_practice', { p_slot: round.id, p_student: student.id });
           if (!button.isConnected) return;
-          if (error || !data) {
-            button.disabled = false;
-            status.textContent = 'บันทึกรับทราบไม่สำเร็จ กรุณาโหลดข้อมูลใหม่แล้วลองอีกครั้ง';
+          if (['assigned', 'already_assigned', 'acknowledged'].includes(data)) {
+            await load();
           } else {
-            action.textContent = 'รับทราบแล้ว';
-            status.textContent = 'บันทึกรับทราบผลสอบของ ' + student.name + ' แล้ว';
+            button.disabled = false;
+            status.textContent = !error && ['unlinked', 'incomplete'].includes(data)
+              ? 'ตรวจการผูกชุดฝึกและคู่ข้อก่อนมอบหมาย'
+              : 'บันทึกรับทราบไม่สำเร็จ กรุณาโหลดข้อมูลใหม่แล้วลองอีกครั้ง';
           }
         });
       }
     }
-    if (!round.questions || !cohort.length) return;
+if (!round.questions || !cohort.length) return;
     const summary = table(section, 'ข้อที่นักเรียนตอบผิดจากคำตอบที่ส่งก่อน 16:30 น.', ['ข้อ', 'ตอบผิด / ผู้ส่ง', 'ร้อยละ']);
     for (let i = 0; i < round.questions; i++) {
       const row = add(summary, 'tr');

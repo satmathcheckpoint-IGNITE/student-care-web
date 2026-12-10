@@ -1,7 +1,7 @@
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar } from './calendar.js?v=12';
-import { createOperations } from './operations.js?v=1';
-import { createExams } from './exams.js?v=41';
+import { createOperations } from './operations.js?v=2';
+import { createExams } from './exams.js?v=42';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -71,6 +71,8 @@ async function selectSection(section) {
   const user = currentUser;
   if (!user?.[section]) return;
   activeSection = section;
+  byId('exam-practice').hidden = section !== 'practice';
+  byId('show-practice').setAttribute('aria-pressed', String(section === 'practice'));
   byId('operations').hidden = section !== 'operations';
   byId('show-operations').setAttribute('aria-pressed', String(section === 'operations'));
   if (section !== 'operations') operations.clear();
@@ -87,6 +89,7 @@ async function selectSection(section) {
   byId('show-exams').setAttribute('aria-pressed', String(section === 'exams'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
   if (section === 'appointments') return loadAppointments();
+  if (section === 'practice') return exams.showPractice();
   if (section === 'operations') return operations.load();
   if (section === 'reports') return exams.showReports();
   if (section === 'exams') return exams.showSets();
@@ -119,6 +122,7 @@ async function selectSection(section) {
 
 byId('show-bookings').addEventListener('click', () => selectSection('booking'));
 byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
+byId('show-practice').addEventListener('click', () => selectSection('practice'));
 byId('show-papers').addEventListener('click', () => selectSection('papers'));
 byId('show-exams').addEventListener('click', () => selectSection('exams'));
 byId('show-operations').addEventListener('click', () => selectSection('operations'));
@@ -170,7 +174,7 @@ async function showSession(authUser) {
     return;
   }
   const admin = data.role === 'admin';
-  currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.papers, appointments: data.role === 'student' && rights.booking };
   exams.setUser(currentUser);
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Check Point';
   byId('identity').textContent = data.display_name;
@@ -178,6 +182,7 @@ async function showSession(authUser) {
   byId('show-bookings').hidden = !rights.booking;
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
+  byId('show-practice').hidden = !currentUser.practice;
   byId('show-operations').hidden = !admin;
   byId('show-reports').hidden = !admin;
   notify('');

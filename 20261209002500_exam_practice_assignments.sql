@@ -172,5 +172,35 @@ $$;
 create or replace function student_care_private.can_download_exam_image(object_name text)
 returns boolean language sql stable security definer set search_path=''
 as $$
+ select student_care_private.is_admin() or (
+   public.student_has_access() and exists (
+     select 1 from student_care_private.exam_practice_assignments a
+     cross join lateral jsonb_array_elements(a.questions) q
+     where a.student_id=auth.uid() and a.submitted_at is null
+       and (strpos(q->>'prompt','[[image:'||object_name||'|') > 0
+         or exists (select 1 from jsonb_array_elements_text(
+           case when jsonb_typeof(q->'choices')='array' then q->'choices' else '[]'::jsonb end) c
+           where strpos(c,'[[image:'||object_name||'|') > 0))
+   )
+ ) or (
+   student_care_private.has_student_access() and exists (
+     select 1 from student_care_private.seat_bookings b
+     join public.calendar_slots s on s.id=b.slot_id
+     join student_care_private.slot_exams x on x.slot_id=s.id
+     join student_care_private.exam_sets e on e.id=x.exam_id
+     left join student_care_private.exam_attempt_windows w on w.slot_id=s.id and w.student_id=b.student_id
+     where b.student_id=auth.uid() and e.archived_at is null
+       and statement_timestamp() >= s.starts_at-interval '24 hours' and statement_timestamp() < s.starts_at
+       and coalesce(w.deadline > statement_timestamp(),e.duration_minutes is null)
+       and not exists (select 1 from student_care_private.exam_submissions t where t.slot_id=s.id and t.student_id=b.student_id)
+       and exists (
+         select 1 from jsonb_array_elements(e.questions) q
+         where strpos(q->>'prompt','[[image:'||object_name||'|') > 0
+           or exists (select 1 from jsonb_array_elements_text(coalesce(q->'choices','[]'::jsonb)) c
+             where strpos(c,'[[image:'||object_name||'|') > 0)
+       )
+   )
+ );
+$$;
 
 commit;
