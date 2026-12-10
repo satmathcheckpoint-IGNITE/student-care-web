@@ -341,17 +341,75 @@ function showImageBlob(image, data, percent = 100) {
 }
 
 
+function fieldHistory(field) {
+  const undo = [];
+  const redo = [];
+  const snapshot = () => ({ value: field.value, start: field.selectionStart, end: field.selectionEnd });
+  let composing = false;
+  let compositionRecorded = false;
+
+  function remember() {
+    const current = snapshot();
+    if (undo.at(-1)?.value === current.value) return;
+    undo.push(current);
+    if (undo.length > 80) undo.shift();
+    redo.length = 0;
+  }
+
+  function move(from, to) {
+    const previous = from.pop();
+    if (!previous) return;
+    to.push(snapshot());
+    field.value = previous.value;
+    field.setSelectionRange(previous.start, previous.end);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  field.addEventListener('compositionstart', () => {
+    composing = true;
+    compositionRecorded = false;
+  });
+  field.addEventListener('compositionend', () => { composing = false; });
+  field.addEventListener('beforeinput', event => {
+    if (field.readOnly) return;
+    if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+      if (!event.cancelable) return;
+      event.preventDefault();
+      if (event.inputType === 'historyUndo') move(undo, redo);
+      else move(redo, undo);
+      return;
+    }
+    if (!composing || !compositionRecorded) {
+      remember();
+      compositionRecorded = composing;
+    }
+  });
+  field.addEventListener('keydown', event => {
+    if (field.readOnly || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key !== 'z' && key !== 'y') return;
+    event.preventDefault();
+    if (key === 'y' || event.shiftKey) move(redo, undo);
+    else move(undo, redo);
+  });
+  return remember;
+}
+
+
 const centerPrefix = '[[center]]';
 
 export function enhanceExamField(field, db, shortcuts = false) {
   const tools = document.createElement('div');
   tools.className = 'exam-toolbar rich-tools';
   field.parentElement.after(tools);
+  const remember = fieldHistory(field);
   const insert = (content, from = field.selectionStart, to = field.selectionEnd) => {
     if (field.value.length - (to - from) + content.length > field.maxLength) {
       message.textContent = 'เนื้อหาของช่องนี้ยาวเกินกำหนด';
       return;
     }
+    if (field.value.slice(from, to) === content) return;
+    remember();
     field.setRangeText(content, from, to, 'end');
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.focus();
@@ -363,12 +421,49 @@ export function enhanceExamField(field, db, shortcuts = false) {
   header.textContent = 'ปุ่มช่วยพิมพ์สูตรและสัญลักษณ์';
   palette.append(header);
   tools.append(palette);
-  function insertMath(formula) {
-    const before = field.value.slice(0, field.selectionStart);
-    const inside = [...before.matchAll(/(?<!\\)\$/g)].length % 2 === 1
+  function mathContext(start) {
+    const before = field.value.slice(0, start);
+    return [...before.matchAll(/(?<!\\)\$/g)].length % 2 === 1
       || [...before.matchAll(/(?<!\\)\$\$/g)].length % 2 === 1;
-    insert(inside ? formula : '$' + formula + '$');
   }
+
+  function insertMath(formula) {
+    insert(mathContext(field.selectionStart) ? formula : '$' + formula + '$');
+  }
+
+  function formatSelection(command, fallback) {
+    const from = field.selectionStart;
+    const to = field.selectionEnd;
+    const raw = field.value.slice(from, to);
+    if (/\r|\n/.test(raw)) {
+      message.textContent = 'เลือกข้อความในบรรทัดเดียวเพื่อจัดรูปแบบ';
+      return;
+    }
+    if (!raw.trim() && !fallback) {
+      message.textContent = 'ลากคลุมตัวอักษรที่ต้องการทำเอียงก่อน';
+      return;
+    }
+    const trimmed = raw.trim();
+    const math = trimmed.match(/^(\$\$?)(.+?)\1$/);
+    const selected = math?.[2] || trimmed || fallback;
+    if (selected.includes('$')) {
+      message.textContent = 'เลือกข้อความหรือสมการเดียวเพื่อจัดรูปแบบ';
+      return;
+    }
+    const formula = '\\' + command + '{' + selected + '}';
+    const delimiter = math?.[1] || (mathContext(from) ? '' : '$');
+    const prefix = raw ? raw.match(/^\s*/)[0] : '';
+    const suffix = trimmed ? raw.match(/\s*$/)[0] : '';
+    insert(prefix + delimiter + formula + delimiter + suffix);
+  }
+
+  addButton(tools, 'เอียง', () => formatSelection('mathit'));
+  field.addEventListener('keydown', event => {
+    if (field.readOnly || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'i') return;
+    event.preventDefault();
+    formatSelection('mathit');
+  });
+
   for (const [group, items] of mathGroups) {
     const row = document.createElement('div');
     row.className = 'exam-math-group';
@@ -377,7 +472,8 @@ export function enhanceExamField(field, db, shortcuts = false) {
     row.append(label);
     palette.append(row);
     for (const [name, formula] of items) {
-      const button = addButton(row, name, () => insertMath(formula));
+      const action = name === 'เส้นตรงระหว่างจุด' ? () => formatSelection('overline', 'AB') : () => insertMath(formula);
+      const button = addButton(row, name, action);
       button.title = name;
       button.setAttribute('aria-label', name);
       renderMath(button, formula);

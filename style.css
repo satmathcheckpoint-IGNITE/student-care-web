@@ -181,7 +181,7 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-edit-layout { display: grid; gap: 1rem; align-items: start; }
 .exam-editor, .exam-preview { min-width: 0; }
 .exam-editor textarea { resize: vertical; }
-.exam-preview { border: 1px solid var(--line); border-radius: 14px; background: #f5f7fa; padding: 1rem; }
+.exam-preview { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 1rem; }
 .exam-preview h4 { margin: 0; }
 .exam-preview > p { margin: .35rem 0 .75rem; }
 #exam-sets .exam-preview fieldset { border: 0; padding: 0; }
