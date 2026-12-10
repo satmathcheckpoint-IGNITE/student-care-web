@@ -96,10 +96,12 @@ button:disabled { opacity: .6; cursor: wait; }
 .muted { color: var(--muted); }
 #notice:empty { display: none; }
 #notice { margin: .5rem auto 1rem; max-width: 900px; padding: .8rem 1rem; background: #e9edff; border-radius: 10px; }
-#appointments { list-style: none; padding: 0; margin: 0; }
-#appointments li { padding: 1rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-#appointments p { margin: .35rem 0; white-space: pre-line; }
-#calendar, #legacy-appointments { margin-top: 1rem; }
+.appointment-list { list-style: none; padding: 0; margin: 0; }
+.appointment-list li { padding: 1rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.appointment-list p { margin: .35rem 0; white-space: pre-line; }
+#calendar, #student-appointments { margin-top: 1rem; }
+#appointment-status:empty { display: none; }
+.appointment-list + h2 { margin-top: 1.75rem; }
 .checkpoint-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 1rem; }
 .checkpoint-tabs button { background: white; color: var(--navy); border-color: var(--line); }
 .checkpoint-tabs button[aria-pressed="true"] { background: var(--navy); color: white; }

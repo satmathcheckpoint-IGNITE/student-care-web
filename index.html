@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=32">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -55,6 +55,7 @@
       <p id="identity" class="muted"></p>
       <nav class="checkpoint-tabs" aria-label="เมนูการเรียน">
         <button id="show-bookings" type="button" aria-controls="calendar" aria-pressed="true">จองรอบเรียน</button>
+        <button id="show-appointments" type="button" aria-controls="student-appointments" aria-pressed="false" hidden>นัดหมาย</button>
         <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false">ข้อสอบเก่า</button>
         <button id="show-exams" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ</button>
         <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลสอบรวม</button>
@@ -96,9 +97,12 @@
           </form>
         </details>
       </section>
-      <section id="legacy-appointments" class="card" hidden>
-        <h2>นัดเดิมของฉัน</h2>
-        <ul id="appointments"></ul>
+      <section id="student-appointments" class="card" hidden>
+        <p id="appointment-status" role="status"></p>
+        <h2>นัดหมายที่กำลังจะมาถึง</h2>
+        <ul id="upcoming-appointments" class="appointment-list"></ul>
+        <h2>ประวัติการจองนัดหมาย</h2>
+        <ul id="appointment-history" class="appointment-list"></ul>
       </section>
       <section id="past-papers" class="card" hidden>
         <h2>ข้อสอบเก่า</h2>
@@ -153,6 +157,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=31"></script>
+  <script type="module" src="app.js?v=32"></script>
 </body>
 </html>

@@ -5,9 +5,10 @@ import { createExams } from './exams.js?v=31';
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
 const registerForm = byId('register-form');
-const list = byId('appointments');
-const dateFormat = new Intl.DateTimeFormat('th-TH', {
-  timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short',
+const upcoming = byId('upcoming-appointments');
+const history = byId('appointment-history');
+const dateFormat = new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
+  timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23',
 });
 let db;
 let calendar;
@@ -27,24 +28,40 @@ function addText(parent, tag, value) {
   return element;
 }
 
+let appointmentLoad = 0;
 async function loadAppointments() {
   const user = currentUser;
-  if (user?.role !== 'student' || !user.booking) return;
-  const fields = 'id,student_id,title,starts_at,location,status';
-  const { data, error } = await db.from('appointments')
-    .select(fields)
-    .order('starts_at', { ascending: true });
-  if (currentUser !== user) return;
-  if (error) throw error;
-  list.replaceChildren();
-  byId('legacy-appointments').hidden = activeSection !== 'booking' || data.length === 0;
-  for (const row of data) {
-    const item = addText(list, 'li', '');
-    addText(item, 'strong', row.title);
-    addText(item, 'p', dateFormat.format(new Date(row.starts_at)));
-    if (row.location) addText(item, 'p', row.location);
-    if (row.status === 'cancelled') addText(item, 'p', 'ยกเลิกแล้ว');
+  const request = ++appointmentLoad;
+  const state = byId('appointment-status');
+  upcoming.replaceChildren();
+  history.replaceChildren();
+  state.textContent = 'กำลังโหลดนัดหมาย…';
+  const { data, error } = await db.rpc('my_appointments');
+  if (currentUser !== user || request !== appointmentLoad || activeSection !== 'appointments') return;
+  state.textContent = error ? 'โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง' : '';
+  if (error) return;
 
+  const now = Date.now();
+  const isUpcoming = (row) => !row.cancelled && Date.parse(row.ends_at || row.starts_at) > now;
+  const sorted = [...data].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  for (const [target, rows, empty] of [
+    [upcoming, sorted.filter(isUpcoming), 'ยังไม่มีนัดหมายที่กำลังจะมาถึง'],
+    [history, sorted.filter((row) => !isUpcoming(row)).reverse(), 'ยังไม่มีประวัติการจองนัดหมาย'],
+  ]) {
+    if (!rows.length) addText(target, 'li', empty);
+    for (const row of rows) {
+      const item = addText(target, 'li', '');
+      addText(item, 'strong', row.title);
+      const start = new Date(row.starts_at);
+      const date = row.ends_at
+        ? dateFormat.formatRange(start, new Date(row.ends_at))
+        : dateFormat.format(start);
+      addText(item, 'p', date);
+      const mode = { onsite: 'Onsite', online: 'Online' }[row.attendance_mode];
+      if (mode || row.location) addText(item, 'p', mode || row.location);
+      if (row.cancelled) addText(item, 'p', 'ยกเลิกแล้ว');
+      else if (target === upcoming && start.getTime() <= now) addText(item, 'p', 'กำลังเรียน');
+    }
   }
 }
 
@@ -55,7 +72,8 @@ async function selectSection(section) {
   const booking = section === 'booking';
   const papers = section === 'papers';
   byId('calendar').hidden = !booking;
-  byId('legacy-appointments').hidden = !booking || !list.childElementCount;
+  byId('student-appointments').hidden = section !== 'appointments';
+  byId('show-appointments').setAttribute('aria-pressed', String(section === 'appointments'));
   byId('past-papers').hidden = !papers;
   byId('exam-sets').hidden = section !== 'exams';
   byId('exam-reports').hidden = section !== 'reports';
@@ -63,6 +81,7 @@ async function selectSection(section) {
   byId('show-papers').setAttribute('aria-pressed', String(papers));
   byId('show-exams').setAttribute('aria-pressed', String(section === 'exams'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
+  if (section === 'appointments') return loadAppointments();
   if (section === 'reports') return exams.showReports();
   if (section === 'exams') return exams.showSets();
   if (!papers) return;
@@ -93,6 +112,7 @@ async function selectSection(section) {
 }
 
 byId('show-bookings').addEventListener('click', () => selectSection('booking'));
+byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
 byId('show-papers').addEventListener('click', () => selectSection('papers'));
 byId('show-exams').addEventListener('click', () => selectSection('exams'));
 byId('show-reports').addEventListener('click', () => selectSection('reports'));
@@ -105,9 +125,10 @@ async function showSession(authUser) {
   currentUser = null;
   calendar.showFor(null);
   exams.setUser(null);
-  list.replaceChildren();
+  upcoming.replaceChildren();
+  history.replaceChildren();
   byId('paper-links').replaceChildren();
-  byId('legacy-appointments').hidden = true;
+  byId('student-appointments').hidden = true;
   byId('dashboard').hidden = true;
   byId('claim').hidden = true;
   byId('login').hidden = Boolean(userId);
@@ -141,22 +162,18 @@ async function showSession(authUser) {
     return;
   }
   const admin = data.role === 'admin';
-  currentUser = { ...data, ...rights, exams: admin, reports: admin };
+  currentUser = { ...data, ...rights, exams: admin, reports: admin, appointments: data.role === 'student' && rights.booking };
   exams.setUser(currentUser);
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Check Point';
   byId('identity').textContent = data.display_name;
   byId('dashboard').hidden = false;
   byId('show-bookings').hidden = !rights.booking;
+  byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
   byId('show-reports').hidden = !admin;
   notify('');
   selectSection(rights.booking ? 'booking' : 'papers');
   if (rights.booking) calendar.showFor(currentUser);
-  try {
-    await loadAppointments();
-  } catch {
-    if (version === viewVersion) notify('โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่');
-  }
 }
 
 loginForm.addEventListener('submit', async (event) => {
