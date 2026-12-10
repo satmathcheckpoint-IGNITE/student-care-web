@@ -1,4 +1,4 @@
-import { enhanceExamField, renderExamContent, validGridAnswer } from './exam-content.js?v=12';
+import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=13';
 
 const byId = id => document.getElementById(id);
 const labels = ['A', 'B', 'C', 'D'];
@@ -173,12 +173,12 @@ export function createExams(db) {
     if (preview && !question.prompt) add(prompt, 'p', 'ยังไม่ได้พิมพ์โจทย์').className = 'muted';
     else renderExamContent(prompt, question.prompt, db, preview?.images);
     if (question.kind === 'grid') {
-      const input = control(fieldset, 'คำตอบ Grid-in', 'input', 32);
+      const input = control(fieldset, 'คำตอบ Grid-in', 'input', 6);
       input.required = false;
       input.value = answer ?? '';
       input.disabled = Boolean(preview);
       if (preview?.key) add(fieldset, 'p', 'เฉลย ' + preview.key).className = 'exam-preview-key';
-      add(fieldset, 'small', 'กรอกจำนวนเต็ม ทศนิยม หรือเศษส่วน เช่น 1/2');
+      add(fieldset, 'small', 'กรอกได้ 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ สำหรับทศนิยมซ้ำให้กรอกเต็มช่อง โดยปัดหรือตัดที่หลักสุดท้าย');
       input.addEventListener('input', () => onAnswer(input.value.trim() || null));
       return;
     }
@@ -618,10 +618,10 @@ export function createExams(db) {
         status.textContent = 'กรุณาตอบให้ครบทุกข้อก่อนส่ง';
         return;
       }
-      const invalid = data.questions.findIndex((q, i) => q.kind === 'grid' && !validGridAnswer(answers[i]));
+      const invalid = data.questions.findIndex((q, i) => q.kind === 'grid' && !validGridEntry(answers[i]));
       if (invalid !== -1) {
         go(invalid);
-        status.textContent = 'กรุณากรอกคำตอบ Grid-in เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน';
+        status.textContent = 'ตรวจคำตอบ Grid-in ให้เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน ใช้ไม่เกิน 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ';
         return;
       }
       if (!window.confirm('ส่งคำตอบชุดนี้หรือไม่? เมื่อส่งแล้วจะแก้ไขคำตอบไม่ได้')) return;

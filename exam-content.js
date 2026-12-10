@@ -321,6 +321,12 @@ function showImageLibrary(db, choose) {
   void load(0);
 }
 
+export function validGridEntry(value) {
+  if (typeof value !== 'string') return false;
+  const answer = value.trim();
+  return /^-?[0-9./]+$/.test(answer) && answer.length <= (answer.startsWith('-') ? 6 : 5) && validGridAnswer(answer);
+}
+
 function showImageBlob(image, data, percent = 100) {
   if (!image.isConnected) return;
   if (!data) {

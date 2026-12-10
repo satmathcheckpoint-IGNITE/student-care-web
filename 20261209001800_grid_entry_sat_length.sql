@@ -39,7 +39,7 @@ begin
  while mod(denominator,5)=0 loop denominator:=div(denominator,5); end loop;
  if denominator=1 then return false; end if;
  if submitted !~ '^-?(0|[1-9][0-9]*)?[.][0-9]+$'
-   or length(submitted) <> case when left(submitted,1)='-' then 6 else 5 end then return false; end if;
+   or length(submitted) <> (case when left(submitted,1)='-' then 6 else 5 end) then return false; end if;
 
  decimals := length(split_part(submitted,'.',2));
  unit := power(10::numeric,decimals);
