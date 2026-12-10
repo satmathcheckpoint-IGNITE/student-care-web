@@ -168,3 +168,12 @@ button:disabled { opacity: .6; cursor: wait; }
 .exam-timing { overflow-x: auto; }
 .exam-timing table { width: 100%; border-collapse: collapse; }
 .exam-timing th, .exam-timing td { padding: .45rem; text-align: start; border-bottom: 1px solid #d9deea; }
+.rich-tools { margin: .3rem 0 .9rem; }
+.rich-tools button { min-height: 2rem; padding: .3rem .65rem; }
+.exam-text-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-block: .3rem; }
+.exam-choice-content { min-width: 0; }
+.exam-choice-content > .exam-text-line:first-child { display: inline; }
+.exam-image { display: block; max-width: 100%; height: auto; margin: .55rem 0; }
+.exam-table-wrap { display: block; overflow-x: auto; margin: .5rem 0; }
+.exam-table-wrap table { border-collapse: collapse; }
+.exam-table-wrap th, .exam-table-wrap td { border: 1px solid #bac4d5; padding: .35rem .6rem; }
