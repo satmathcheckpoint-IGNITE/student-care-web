@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=28">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -108,13 +108,17 @@
         <h2>ชุดข้อสอบ</h2>
         <p id="exam-list-status" class="muted" role="status"></p>
         <ul id="exam-list"></ul>
-        <form id="exam-author">
+        <form id="exam-author" novalidate>
           <h3 id="exam-author-mode">สร้างชุดข้อสอบ</h3>
           <label>ชื่อชุดข้อสอบ<input name="title" maxlength="120" required></label>
           <label>เวลาทำข้อสอบ (นาที)<input name="exam_minutes" type="number" min="1" max="1440"></label>
+          <div class="actions exam-author-navigation" aria-label="เลือกข้อที่จะแก้ไข">
+            <button id="exam-previous-question" type="button" class="secondary">ก่อนหน้า</button>
+            <span id="exam-question-count" aria-live="polite"></span>
+            <button id="exam-next-question" type="button" class="secondary">ถัดไป (Next)</button>
+          </div>
           <div id="exam-questions"></div>
           <div class="actions">
-            <button id="exam-add-question" type="button" class="secondary">เพิ่มข้อคำถาม</button>
             <button type="submit">บันทึกชุดข้อสอบ</button>
             <button id="exam-new" type="button" class="secondary" hidden>กลับไปสร้างชุดใหม่</button>
           </div>
@@ -130,6 +134,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=27"></script>
+  <script type="module" src="app.js?v=28"></script>
 </body>
 </html>

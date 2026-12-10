@@ -30,7 +30,9 @@ export function createExams(db) {
   const status = byId('exam-dialog-status');
   const author = byId('exam-author');
   const questions = byId('exam-questions');
-  const addButton = byId('exam-add-question');
+  const nextQuestion = byId('exam-next-question');
+  const previousQuestion = byId('exam-previous-question');
+  const questionCount = byId('exam-question-count');
   const saveButton = author.querySelector('button[type="submit"]');
   const resetButton = byId('exam-new');
   const mode = byId('exam-author-mode');
@@ -41,16 +43,25 @@ export function createExams(db) {
   let dialogRequest = 0;
   let stopAttempt = () => {};
   let draft = [];
+  let authorIndex = 0;
 
   function updateQuestions() {
+    authorIndex = Math.min(authorIndex, Math.max(0, draft.length - 1));
     draft.forEach((q, i) => {
       q.legend.textContent = 'ข้อ ' + (i + 1);
       q.remove.disabled = draft.length === 1;
-      q.updatePreview();
+      q.row.hidden = i !== authorIndex;
     });
-    addButton.disabled = draft.length >= 50;
+    previousQuestion.disabled = authorIndex === 0;
+    nextQuestion.disabled = authorIndex >= draft.length - 1 && (Boolean(selectedExam) || draft.length >= 50);
+    questionCount.textContent = 'ข้อ ' + (authorIndex + 1) + ' จาก ' + draft.length;
+    draft[authorIndex]?.updatePreview();
   }
 
+  function showAuthorQuestion(index) {
+    authorIndex = index;
+    updateQuestions();
+  }
   function addQuestion() {
     const row = add(questions, 'fieldset');
     const legend = add(row, 'legend');
@@ -93,10 +104,10 @@ export function createExams(db) {
     output.className = 'exam-attempt';
     const images = new Map();
     let updateTimer;
-    const entry = { legend, kind, tags, prompt, choices, correct, grid, remove, refresh, updatePreview };
+    const entry = { row, legend, kind, tags, prompt, choices, correct, grid, remove, refresh, updatePreview };
     function updatePreview() {
       const index = draft.indexOf(entry);
-      if (index === -1) return;
+      if (index === -1 || row.hidden) return;
       output.replaceChildren();
       const question = readQuestion(entry);
       const key = question.kind === 'grid' ? grid.value.trim() : correct.value;
@@ -192,7 +203,7 @@ export function createExams(db) {
     mode.textContent = 'สร้างชุดข้อสอบ';
     saveButton.textContent = 'บันทึกชุดข้อสอบ';
     resetButton.hidden = true;
-    addButton.hidden = false;
+    authorIndex = 0;
     author.elements.title.readOnly = false;
     author.reset();
     questions.replaceChildren();
@@ -293,7 +304,7 @@ export function createExams(db) {
     title.readOnly = !isCopy;
     author.elements.exam_minutes.value = exam.duration_minutes ?? '';
     mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
-    addButton.hidden = !isCopy;
+    showAuthorQuestion(0);
     resetButton.hidden = false;
     saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : 'บันทึกเวลา';
     message.textContent = '';
@@ -307,13 +318,22 @@ export function createExams(db) {
     author.elements.title.focus();
   });
 
-  addButton.addEventListener('click', addQuestion);
+  previousQuestion.addEventListener('click', () => showAuthorQuestion(authorIndex - 1));
+  nextQuestion.addEventListener('click', () => {
+    if (authorIndex === draft.length - 1) {
+      if (selectedExam || draft.length >= 50) return;
+      addQuestion();
+    }
+    showAuthorQuestion(authorIndex + 1);
+    draft[authorIndex].prompt.focus({ preventScroll: true });
+  });
   author.addEventListener('submit', async event => {
     event.preventDefault();
     if (user?.role !== 'admin') return;
     const owner = user;
     const button = saveButton;
     const minutes = author.elements.exam_minutes;
+    if (!minutes.reportValidity()) return;
     const value = minutes.value === '' ? null : minutes.valueAsNumber;
     if (selectedExam) {
       const exam = selectedExam;
@@ -335,16 +355,23 @@ export function createExams(db) {
     }
     const title = author.elements.title.value.trim();
     const values = draft.map(readQuestion);
-    if (!title || values.some(q => !q.prompt || q.choices.some(c => !c))) {
-      message.textContent = 'กรุณากรอกชื่อชุด โจทย์ และตัวเลือกให้ครบ';
+    if (!title) {
+      message.textContent = 'กรุณากรอกชื่อชุดข้อสอบ';
+      author.elements.title.focus();
       return;
     }
-    if (values.some(q => q.tags.length > 10 || q.tags.some(tag => tag.length > 60))) {
-      message.textContent = 'ใส่ได้ไม่เกิน 10 แท็กต่อข้อ และแท็กละไม่เกิน 60 ตัวอักษร';
-      return;
-    }
-    if (values.some(q => q.kind === 'grid' && !validGridAnswer(q.correct))) {
-      message.textContent = 'กรุณากรอกเฉลย Grid-in เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน';
+    for (const [index, q] of values.entries()) {
+      const entry = draft[index];
+      const invalid = !q.prompt ? entry.prompt
+        : q.tags.length > 10 || q.tags.some(tag => tag.length > 60) ? entry.tags
+        : q.kind === 'grid' ? (!validGridAnswer(q.correct) ? entry.grid : null)
+        : entry.choices.find(choice => !choice.value.trim()) || (!entry.correct.value ? entry.correct : null);
+      if (!invalid) continue;
+      showAuthorQuestion(index);
+      invalid.focus();
+      message.textContent = invalid === entry.tags ? 'ใส่ได้ไม่เกิน 10 แท็กต่อข้อ และแท็กละไม่เกิน 60 ตัวอักษร'
+        : invalid === entry.grid ? 'กรุณากรอกเฉลย Grid-in เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน'
+        : 'กรุณากรอกโจทย์ ตัวเลือก และเฉลยให้ครบ';
       return;
     }
     button.disabled = true;
