@@ -192,3 +192,9 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
   .exam-edit-layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
   .exam-preview { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
 }
+.exam-math-palette { width: 100%; min-width: 0; border: 1px solid var(--line); padding: .6rem .7rem; border-radius: 12px; background: #f7f9fc; }
+.exam-math-palette summary { cursor: pointer; font-size: .92rem; font-weight: 700; }
+.exam-math-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .55rem; }
+.exam-math-group > span { flex: 0 0 5rem; font-size: .86rem; }
+.exam-math-group button { min-width: 2.35rem; background: white; }
+.rich-tools input[type="text"] { width: min(100%, 13rem); min-height: 2rem; padding: .35rem; }

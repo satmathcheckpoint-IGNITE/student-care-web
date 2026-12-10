@@ -1,5 +1,48 @@
+import { projectUrl, publishableKey } from './config.js';
+
 const imageTypes = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const imageToken = /\[\[image:([0-9a-f-]{36}\.(?:png|jpg|webp))\|([^\]\n]*)\]\]/g;
+
+const mathGroups = [
+  ['โครงสร้าง', [
+    ['เศษส่วน', '\\frac{a}{b}'], ['เลขยกกำลัง', 'x^{2}'], ['ตัวห้อย', 'x_{1}'],
+    ['รากที่สอง', '\\sqrt{x}'], ['รากลำดับ n', '\\sqrt[n]{x}'], ['ค่าสัมบูรณ์', '\\lvert x\\rvert'],
+    ['วงเล็บ', '\\left(x\\right)'], ['ค่าเฉลี่ย', '\\overline{x}'],
+  ]],
+  ['เครื่องหมาย', [
+    ['คูณ', '\\times'], ['หาร', '\\div'], ['บวกลบ', '\\pm'], ['ไม่เท่ากับ', '\\ne'],
+    ['น้อยกว่าหรือเท่ากับ', '\\le'], ['มากกว่าหรือเท่ากับ', '\\ge'], ['ประมาณ', '\\approx'],
+    ['จุดคูณ', '\\cdot'], ['องศา', '^{\\circ}'], ['เปอร์เซ็นต์', '\\%'],
+  ]],
+  ['เรขาคณิต', [
+    ['พาย', '\\pi'], ['ทีตา', '\\theta'], ['มุม', '\\angle'], ['สามเหลี่ยม', '\\triangle'],
+    ['ขนาน', '\\parallel'], ['ตั้งฉาก', '\\perp'], ['เส้นตรงระหว่างจุด', '\\overline{AB}'],
+  ]],
+  ['ฟังก์ชัน', [
+    ['ฟังก์ชัน', 'f(x)'], ['ไซน์', '\\sin(x)'], ['โคไซน์', '\\cos(x)'],
+    ['แทนเจนต์', '\\tan(x)'], ['ลอการิทึม', '\\log(x)'],
+  ]],
+];
+
+function renderMath(element, value, displayMode = false) {
+  if (!window.katex) {
+    element.textContent = value;
+    return;
+  }
+  window.katex.render(value, element, { displayMode, throwOnError: false, trust: false, maxExpand: 100, maxSize: 10 });
+}
+
+async function readPrivateImage(db, path) {
+  const { data, error } = await db.auth.getSession();
+  const token = data?.session?.access_token;
+  if (error || !token) return null;
+  const response = await fetch(projectUrl + '/storage/v1/object/authenticated/exam-images/' + encodeURIComponent(path), {
+    headers: { apikey: publishableKey, Authorization: 'Bearer ' + token },
+    cache: 'no-store',
+  });
+  return response.ok ? response.blob() : null;
+}
+
 
 function addButton(parent, label, action) {
   const button = document.createElement('button');
@@ -32,22 +75,51 @@ export function enhanceExamField(field, db, shortcuts = false) {
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.focus();
   };
-  addButton(tools, 'สมการ', () => {
-    const formula = window.prompt('ใส่สมการ LaTeX เช่น x^2 หรือ \\frac{1}{2}', field.value.slice(field.selectionStart, field.selectionEnd));
-    if (formula?.trim()) insert('$' + formula.trim() + '$');
-  });
-  if (shortcuts) {
-    addButton(tools, 'x²', () => insert('$x^{2}$'));
-    addButton(tools, 'เศษส่วน', () => insert('$\\frac{a}{b}$'));
-    addButton(tools, '√', () => insert('$\\sqrt{x}$'));
+  const palette = document.createElement('details');
+  palette.className = 'exam-math-palette';
+  palette.open = shortcuts;
+  const header = document.createElement('summary');
+  header.textContent = 'ปุ่มช่วยพิมพ์สูตรและสัญลักษณ์';
+  palette.append(header);
+  tools.append(palette);
+  function insertMath(formula) {
+    const before = field.value.slice(0, field.selectionStart);
+    const inside = [...before.matchAll(/(?<!\\)\$/g)].length % 2 === 1
+      || [...before.matchAll(/(?<!\\)\$\$/g)].length % 2 === 1;
+    insert(inside ? formula : '$' + formula + '$');
   }
+  for (const [group, items] of mathGroups) {
+    const row = document.createElement('div');
+    row.className = 'exam-math-group';
+    const label = document.createElement('span');
+    label.textContent = group;
+    row.append(label);
+    palette.append(row);
+    for (const [name, formula] of items) {
+      const button = addButton(row, name, () => insertMath(formula));
+      button.title = name;
+      button.setAttribute('aria-label', name);
+      renderMath(button, formula);
+    }
+  }
+  addButton(tools, 'สมการ LaTeX', () => {
+    const formula = window.prompt('ใส่สมการ LaTeX เช่น x^2 หรือ \\frac{1}{2}', field.value.slice(field.selectionStart, field.selectionEnd));
+    if (formula?.trim()) insertMath(formula.trim());
+  });
+
   addButton(tools, 'ตาราง', () => insert('\n| หัวข้อ 1 | หัวข้อ 2 |\n| ข้อมูล 1 | ข้อมูล 2 |\n'));
   const file = document.createElement('input');
   file.type = 'file';
   file.accept = Object.keys(imageTypes).join(',');
   file.hidden = true;
   tools.append(file);
-  const upload = addButton(tools, 'รูป', () => file.click());
+  const description = document.createElement('input');
+  description.type = 'text';
+  description.maxLength = 180;
+  description.placeholder = 'คำอธิบายรูป (ถ้ามี)';
+  description.setAttribute('aria-label', 'คำอธิบายรูปของ ' + field.parentElement.firstChild.textContent);
+  tools.append(description);
+  const upload = addButton(tools, 'เลือกรูป', () => file.click());
   const message = document.createElement('span');
   message.setAttribute('role', 'status');
   tools.append(message);
@@ -60,11 +132,11 @@ export function enhanceExamField(field, db, shortcuts = false) {
       message.textContent = 'เลือกรูป PNG, JPG หรือ WebP ขนาดไม่เกิน 5 MB';
       return;
     }
-    const alt = window.prompt('คำอธิบายรูปสำหรับนักเรียน');
-    if (!alt?.trim()) return;
+    const alt = description.value.trim() || 'รูปประกอบข้อสอบ';
+
     const path = crypto.randomUUID() + '.' + extension;
     const marker = '[[image:' + path + '|' + alt.trim().replace(/[\]\r\n]/g, ' ').slice(0, 180) + ']]';
-    if (field.value.length + marker.length > field.maxLength) {
+    if (field.value.length + marker.length + 2 > field.maxLength) {
       message.textContent = 'เนื้อหาของช่องนี้ยาวเกินกำหนด';
       return;
     }
@@ -78,24 +150,25 @@ export function enhanceExamField(field, db, shortcuts = false) {
       message.textContent = 'อัปโหลดรูปไม่สำเร็จ';
       return;
     }
-    message.textContent = '';
+    message.textContent = 'อัปโหลดรูปแล้ว';
+    description.value = '';
     if (field.isConnected && !field.readOnly) insert('\n' + marker + '\n', field.value.length, field.value.length);
   });
   return tools;
 }
 
 function appendMath(parent, text) {
-  for (const [i, value] of text.split(/(\$[^$\n]+\$)/g).entries()) {
-    if (i % 2 && window.katex) {
-      const math = document.createElement('span');
-      window.katex.render(value.slice(1, -1), math, { throwOnError: false, trust: false, maxExpand: 100, maxSize: 10 });
-      parent.append(math);
-    } else {
-      parent.append(document.createTextNode(value));
-    }
+  const tokens = /(?<!\\)(\$\$([^$\n]+)\$\$|\$([^$\n]+)\$)/g;
+  let offset = 0;
+  for (const match of text.matchAll(tokens)) {
+    parent.append(document.createTextNode(text.slice(offset, match.index)));
+    const element = document.createElement('span');
+    renderMath(element, match[2] || match[3], Boolean(match[2]));
+    parent.append(element);
+    offset = match.index + match[0].length;
   }
+  parent.append(document.createTextNode(text.slice(offset)));
 }
-
 function appendInline(parent, text, db, images) {
   let offset = 0;
   for (const match of text.matchAll(imageToken)) {
@@ -107,20 +180,23 @@ function appendInline(parent, text, db, images) {
     const path = match[1];
     let pending = images?.get(path);
     if (!pending) {
-      pending = Promise.resolve(db.storage.from('exam-images').download(path));
+      pending = readPrivateImage(db, path).catch(() => null);
       images?.set(path, pending);
     }
-    void pending.then(({ data, error }) => {
-      if (error) images?.delete(path);
+    void pending.then(data => {
+      if (!data) images?.delete(path);
       if (!image.isConnected) return;
-      if (error || !data) {
+      if (!data) {
         image.replaceWith(document.createTextNode('โหลดรูปไม่สำเร็จ · ' + match[2]));
         return;
       }
       const url = URL.createObjectURL(data);
       const release = () => URL.revokeObjectURL(url);
       image.addEventListener('load', release, { once: true });
-      image.addEventListener('error', release, { once: true });
+      image.addEventListener('error', () => {
+        release();
+        image.replaceWith(document.createTextNode('ไฟล์รูปแสดงไม่ได้ · ' + match[2]));
+      }, { once: true });
       image.src = url;
     });
     offset = match.index + match[0].length;
