@@ -1,6 +1,9 @@
 import { projectUrl, publishableKey } from './config.js';
 
-const imageTypes = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+const imageTypes = ['image/png', 'image/jpeg', 'image/webp'];
+const maxSourceBytes = 20 * 1024 * 1024;
+const maxUploadBytes = 5 * 1024 * 1024;
+const maxImageSide = 1600;
 const imageToken = /\[\[image:([0-9a-f-]{36}\.(?:png|jpg|webp))\|([^\]\n]*)\]\]/g;
 
 const mathGroups = [
@@ -62,6 +65,32 @@ export function validGridAnswer(value) {
   return Boolean(fraction && /[1-9]/.test(fraction[1]));
 }
 
+async function prepareWebP(file) {
+  const image = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, maxImageSide / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas unavailable');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const webp = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
+    if (webp?.type !== 'image/webp') throw new Error('WebP encoder unavailable');
+    if (file.type === 'image/webp' && scale === 1 && file.size <= webp.size) return file;
+    return webp;
+  } finally {
+    image.close();
+  }
+}
+
+function fileSize(bytes) {
+  return bytes >= 1024 * 1024
+    ? (bytes / (1024 * 1024)).toFixed(2) + ' MB'
+    : (bytes / 1024).toFixed(1) + ' KB';
+}
+
 export function enhanceExamField(field, db, shortcuts = false) {
   const tools = document.createElement('div');
   tools.className = 'exam-toolbar rich-tools';
@@ -110,7 +139,7 @@ export function enhanceExamField(field, db, shortcuts = false) {
   addButton(tools, 'ตาราง', () => insert('\n| หัวข้อ 1 | หัวข้อ 2 |\n| ข้อมูล 1 | ข้อมูล 2 |\n'));
   const file = document.createElement('input');
   file.type = 'file';
-  file.accept = Object.keys(imageTypes).join(',');
+  file.accept = imageTypes.join(',');
   file.hidden = true;
   tools.append(file);
   const description = document.createElement('input');
@@ -127,32 +156,51 @@ export function enhanceExamField(field, db, shortcuts = false) {
     const selected = file.files[0];
     file.value = '';
     if (!selected) return;
-    const extension = imageTypes[selected.type];
-    if (!extension || selected.size > 5242880 || !selected.size) {
-      message.textContent = 'เลือกรูป PNG, JPG หรือ WebP ขนาดไม่เกิน 5 MB';
+
+    if (!imageTypes.includes(selected.type) || selected.size > maxSourceBytes || !selected.size) {
+      message.textContent = 'เลือกรูป PNG, JPG หรือ WebP ขนาดต้นฉบับไม่เกิน 20 MB';
       return;
     }
     const alt = description.value.trim() || 'รูปประกอบข้อสอบ';
 
-    const path = crypto.randomUUID() + '.' + extension;
+    const path = crypto.randomUUID() + '.webp';
     const marker = '[[image:' + path + '|' + alt.trim().replace(/[\]\r\n]/g, ' ').slice(0, 180) + ']]';
     if (field.value.length + marker.length + 2 > field.maxLength) {
       message.textContent = 'เนื้อหาของช่องนี้ยาวเกินกำหนด';
       return;
     }
     upload.disabled = true;
-    message.textContent = 'กำลังอัปโหลด…';
-    const { error } = await db.storage.from('exam-images').upload(path, selected, {
-      contentType: selected.type, cacheControl: '0', upsert: false,
-    });
-    upload.disabled = false;
-    if (error) {
-      message.textContent = 'อัปโหลดรูปไม่สำเร็จ';
-      return;
+    try {
+      message.textContent = 'กำลังย่อและแปลงเป็น WebP…';
+      let webp;
+      try {
+        webp = await prepareWebP(selected);
+      } catch {
+        message.textContent = 'แปลงรูปเป็น WebP ไม่สำเร็จ กรุณาลองรูปอื่น';
+        return;
+      }
+      if (webp.size > maxUploadBytes) {
+        message.textContent = 'รูป WebP ยังมีขนาดเกิน 5 MB กรุณาเลือกรูปที่เล็กลง';
+        return;
+      }
+      if (!field.isConnected || field.readOnly) return;
+      if (field.value.length + marker.length + 2 > field.maxLength) {
+        message.textContent = 'เนื้อหาของช่องนี้ยาวเกินกำหนด';
+        return;
+      }
+      message.textContent = 'กำลังอัปโหลด WebP…';
+      const { error } = await db.storage.from('exam-images').upload(path, webp, {
+        contentType: 'image/webp', cacheControl: '0', upsert: false,
+      });
+      if (error) throw error;
+      message.textContent = 'อัปโหลด WebP แล้ว · ' + fileSize(selected.size) + ' → ' + fileSize(webp.size);
+      description.value = '';
+      if (field.isConnected && !field.readOnly) insert('\n' + marker + '\n', field.value.length, field.value.length);
+    } catch {
+      message.textContent = 'อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่';
+    } finally {
+      upload.disabled = false;
     }
-    message.textContent = 'อัปโหลดรูปแล้ว';
-    description.value = '';
-    if (field.isConnected && !field.readOnly) insert('\n' + marker + '\n', field.value.length, field.value.length);
   });
   return tools;
 }
