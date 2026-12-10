@@ -206,3 +206,13 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-library-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .65rem; margin-top: .9rem; }
 .exam-library-search input { width: 100%; }
 .exam-library-name { overflow-wrap: anywhere; }
+.exam-choice-content { flex: 1; }
+.exam-text-line > .exam-image, .exam-table-wrap table { margin-inline: auto; }
+.exam-table-wrap table { width: max-content; max-width: 100%; }
+.exam-display-math { display: block; overflow-x: auto; text-align: center; }
+.exam-crop-frame { position: relative; overflow: hidden; width: fit-content; max-width: 100%; margin-inline: auto; }
+.exam-crop-frame canvas { display: block; max-width: 100%; height: auto; }
+.exam-crop-selection { position: absolute; pointer-events: none; outline: 2px solid white; box-shadow: 0 0 0 1000px #10122480; }
+.exam-crop-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .5rem .9rem; margin-top: 1rem; }
+.exam-crop-controls input[type="range"] { padding: 0; min-height: 1.5rem; }
+.exam-crop .exam-toolbar { margin-bottom: 0; }

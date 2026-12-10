@@ -65,25 +65,109 @@ export function validGridAnswer(value) {
   return Boolean(fraction && /[1-9]/.test(fraction[1]));
 }
 
+function chooseCrop(image) {
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'exam-library exam-crop';
+    dialog.setAttribute('aria-label', 'ครอบรูปก่อนอัปโหลด');
+    const title = document.createElement('h2');
+    title.textContent = 'ครอบรูปก่อนอัปโหลด';
+    const hint = document.createElement('p');
+    hint.textContent = 'ปรับขอบทั้งสี่ด้าน พื้นที่สว่างคือส่วนที่จะเก็บไว้';
+    const frame = document.createElement('div');
+    frame.className = 'exam-crop-frame';
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 620 / image.width, 360 / image.height);
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const selection = document.createElement('div');
+    selection.className = 'exam-crop-selection';
+    frame.append(canvas, selection);
+    const controls = document.createElement('div');
+    controls.className = 'exam-crop-controls';
+    const edges = {};
+    const amount = document.createElement('p');
+    amount.className = 'muted';
+    const actions = document.createElement('div');
+    actions.className = 'exam-toolbar';
+    let result = null;
+    const full = { x: 0, y: 0, width: image.width, height: image.height };
+    function bounds() {
+      const x = Math.floor(image.width * edges.left.valueAsNumber / 100);
+      const y = Math.floor(image.height * edges.top.valueAsNumber / 100);
+      return {
+        x, y,
+        width: Math.max(1, image.width - x - Math.floor(image.width * edges.right.valueAsNumber / 100)),
+        height: Math.max(1, image.height - y - Math.floor(image.height * edges.bottom.valueAsNumber / 100)),
+      };
+    }
+    const crop = addButton(actions, 'ครอบแล้วอัปโหลด', () => {
+      result = bounds();
+      dialog.close();
+    });
+    addButton(actions, 'ใช้ทั้งรูป', () => {
+      result = full;
+      dialog.close();
+    });
+    addButton(actions, 'ยกเลิก', () => dialog.close());
+    for (const [edge, name] of [['left', 'ตัดขอบซ้าย'], ['right', 'ตัดขอบขวา'], ['top', 'ตัดขอบบน'], ['bottom', 'ตัดขอบล่าง']]) {
+      const label = document.createElement('label');
+      label.textContent = name;
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.min = '0';
+      range.max = '95';
+      range.value = '0';
+      range.addEventListener('input', update);
+      edges[edge] = range;
+      label.append(range);
+      controls.append(label);
+    }
+    function update() {
+      for (const [edge, opposite] of [['left','right'], ['right','left'], ['top','bottom'], ['bottom','top']]) {
+        edges[edge].max = String(95 - edges[opposite].valueAsNumber);
+        selection.style[edge] = edges[edge].value + '%';
+        edges[edge].setAttribute('aria-valuetext', edges[edge].value + '%');
+      }
+      const region = bounds();
+      crop.disabled = region.width === image.width && region.height === image.height;
+      amount.textContent = 'พื้นที่ที่เลือก ' + region.width + ' × ' + region.height + ' พิกเซล';
+    }
+    update();
+    dialog.append(title, hint, frame, controls, amount, actions);
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(result);
+    }, { once: true });
+    dialog.showModal();
+  });
+}
+
 async function prepareWebP(file) {
   const image = await createImageBitmap(file);
   try {
-    const scale = Math.min(1, maxImageSide / Math.max(image.width, image.height));
+    const region = await chooseCrop(image);
+    if (!region) return null;
+    const scale = Math.min(1, maxImageSide / Math.max(region.width, region.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.width = Math.max(1, Math.round(region.width * scale));
+    canvas.height = Math.max(1, Math.round(region.height * scale));
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas unavailable');
     context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    context.drawImage(image, region.x, region.y, region.width, region.height, 0, 0, canvas.width, canvas.height);
     const webp = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
     if (webp?.type !== 'image/webp') throw new Error('WebP encoder unavailable');
-    if (file.type === 'image/webp' && scale === 1 && file.size <= webp.size) return file;
+    if (file.type === 'image/webp' && scale === 1 && region.width === image.width
+      && region.height === image.height && file.size <= webp.size) return file;
     return webp;
   } finally {
     image.close();
   }
 }
+
 
 function fileSize(bytes) {
   return bytes >= 1024 * 1024
@@ -294,11 +378,15 @@ export function enhanceExamField(field, db, shortcuts = false) {
       renderMath(button, formula);
     }
   }
-  addButton(tools, 'สมการ LaTeX', () => {
-    const formula = window.prompt('ใส่สมการ LaTeX เช่น x^2 หรือ \\frac{1}{2}', field.value.slice(field.selectionStart, field.selectionEnd));
-    if (formula?.trim()) insertMath(formula.trim());
+  addButton(palette, 'สมการกึ่งกลาง', () => {
+    const start = field.selectionStart;
+    const selected = field.value.slice(start, field.selectionEnd) || 'x^2=9';
+    const formula = selected.trim().replace(/^\$\$?|\$\$?$/g, '').replace(/\r?\n/g, ' ');
+    const block = '\n$$' + formula + '$$\n';
+    const previous = field.value;
+    insert(block);
+    if (field.value !== previous) field.setSelectionRange(start + 3, start + 3 + formula.length);
   });
-
   addButton(tools, 'ตาราง', () => insert('\n| หัวข้อ 1 | หัวข้อ 2 |\n| ข้อมูล 1 | ข้อมูล 2 |\n'));
   const file = document.createElement('input');
   file.type = 'file';
@@ -344,12 +432,16 @@ export function enhanceExamField(field, db, shortcuts = false) {
     }
     upload.disabled = true;
     try {
-      message.textContent = 'กำลังย่อและแปลงเป็น WebP…';
+      message.textContent = 'กำลังเปิดตัวอย่างรูป…';
       let webp;
       try {
         webp = await prepareWebP(selected);
       } catch {
         message.textContent = 'แปลงรูปเป็น WebP ไม่สำเร็จ กรุณาลองรูปอื่น';
+        return;
+      }
+      if (!webp) {
+        message.textContent = 'ยกเลิกการเลือกรูปแล้ว';
         return;
       }
       if (webp.size > maxUploadBytes) {
@@ -381,10 +473,10 @@ export function enhanceExamField(field, db, shortcuts = false) {
 function appendMath(parent, text) {
   const tokens = /(?<!\\)(\$\$([^$\n]+)\$\$|\$([^$\n]+)\$)/g;
   let offset = 0;
-  let request = 0;
   for (const match of text.matchAll(tokens)) {
     parent.append(document.createTextNode(text.slice(offset, match.index)));
     const element = document.createElement('span');
+    if (match[2]) element.className = 'exam-display-math';
     renderMath(element, match[2] || match[3], Boolean(match[2]));
     parent.append(element);
     offset = match.index + match[0].length;
@@ -393,7 +485,6 @@ function appendMath(parent, text) {
 }
 function appendInline(parent, text, db, images) {
   let offset = 0;
-  let request = 0;
   for (const match of text.matchAll(imageToken)) {
     appendMath(parent, text.slice(offset, match.index));
     const image = document.createElement('img');
