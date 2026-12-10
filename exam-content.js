@@ -109,17 +109,46 @@ function showImageLibrary(db, choose) {
   nav.className = 'exam-toolbar';
   const back = addButton(nav, 'หน้าก่อน', () => void load(offset - 24));
   const next = addButton(nav, 'หน้าถัดไป', () => void load(offset + 24));
-  dialog.append(header, message, grid, nav);
+  const searchForm = document.createElement('form');
+  searchForm.className = 'exam-library-search';
+  const searchLabel = document.createElement('label');
+  searchLabel.textContent = 'ค้นหาชื่อรูป';
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.maxLength = 120;
+  search.placeholder = 'พิมพ์ชื่อรูปหรือบางส่วนของชื่อ';
+  searchLabel.append(search);
+  const searchButton = document.createElement('button');
+  searchButton.type = 'submit';
+  searchButton.textContent = 'ค้นหา';
+  searchForm.append(searchLabel, searchButton);
+  dialog.append(header, searchForm, message, grid, nav);
   document.body.append(dialog);
-  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  let searchTimer;
+  dialog.addEventListener('close', () => {
+    clearTimeout(searchTimer);
+    dialog.remove();
+  }, { once: true });
+  searchForm.addEventListener('submit', event => {
+    event.preventDefault();
+    clearTimeout(searchTimer);
+    void load(0);
+  });
+  search.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => void load(0), 250);
+  });
   let offset = 0;
+  let request = 0;
   async function load(start) {
+    const version = ++request;
+    const query = search.value.trim();
     grid.replaceChildren();
     back.disabled = true;
     next.disabled = true;
     message.textContent = 'กำลังโหลดรูป…';
-    const { data, error } = await db.rpc('admin_exam_images', { p_offset: start });
-    if (!dialog.open) return;
+    const { data, error } = await db.rpc('admin_search_exam_images', { p_query: query, p_offset: start });
+    if (!dialog.open || version !== request) return;
     if (error || !data) {
       message.textContent = 'โหลดคลังรูปไม่สำเร็จ';
       offset = start;
@@ -129,7 +158,8 @@ function showImageLibrary(db, choose) {
     offset = start;
     back.disabled = offset === 0;
     next.disabled = data.length <= 24;
-    message.textContent = data.length ? 'เลือกรูปเพื่อแทรกในช่องที่เปิดอยู่' : 'ยังไม่มีรูปในหน้านี้';
+    message.textContent = data.length ? 'เลือกรูปเพื่อแทรกในช่องที่เปิดอยู่'
+      : query ? 'ไม่พบรูปที่ตรงกับชื่อที่ค้นหา' : 'ยังไม่มีรูปในคลัง';
     for (const [index, item] of data.slice(0, 24).entries()) {
       const card = document.createElement('div');
       card.className = 'exam-library-card';
@@ -140,12 +170,65 @@ function showImageLibrary(db, choose) {
       meta.textContent = new Intl.DateTimeFormat('th-TH', {
         dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok',
       }).format(new Date(item.uploaded_at)) + ' · ' + fileSize(item.bytes);
-      card.append(image, meta);
+      const name = document.createElement('strong');
+      name.className = 'exam-library-name';
+      const label = image.alt;
+      const editForm = document.createElement('form');
+      editForm.hidden = true;
+      const editLabel = document.createElement('label');
+      editLabel.textContent = 'ชื่อรูป';
+      const field = document.createElement('input');
+      field.type = 'text';
+      field.maxLength = 120;
+      editLabel.append(field);
+      const save = document.createElement('button');
+      save.type = 'submit';
+      save.textContent = 'บันทึกชื่อ';
+      editForm.append(editLabel, save);
+      card.append(image, name, meta);
+      const edit = addButton(card, 'ตั้งชื่อรูป', () => {
+        editForm.hidden = !editForm.hidden;
+        if (!editForm.hidden) {
+          field.value = item.image_title || '';
+          field.focus();
+          field.select();
+        }
+      });
+      edit.setAttribute('aria-label', 'ตั้งชื่อ' + label);
+      card.append(editForm);
+      const describe = () => {
+        name.textContent = item.image_title || 'ยังไม่ได้ตั้งชื่อ';
+        image.alt = item.image_title || label;
+      };
+      describe();
+      editForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        save.disabled = true;
+        edit.disabled = true;
+        const value = field.value.trim();
+        const response = await db.rpc('admin_name_exam_image', { p_path: item.path, p_title: value });
+        if (!dialog.open || version !== request) return;
+        save.disabled = false;
+        edit.disabled = false;
+        if (response.error || response.data !== 'saved') {
+          message.textContent = 'บันทึกชื่อรูปไม่สำเร็จ';
+          return;
+        }
+        item.image_title = value;
+        if (query && !value.toLowerCase().includes(query.toLowerCase())) {
+          await load(0);
+          return;
+        }
+        describe();
+        editForm.hidden = true;
+        edit.focus();
+        message.textContent = 'บันทึกชื่อรูปแล้ว';
+      });
       const button = addButton(card, 'ใช้รูปนี้', () => {
         dialog.close();
         choose(item.path);
       });
-      button.setAttribute('aria-label', 'ใช้' + image.alt);
+      button.setAttribute('aria-label', 'ใช้' + label);
       grid.append(card);
       void readPrivateImage(db, item.path).catch(() => null).then(blob => showImageBlob(image, blob));
     }
@@ -298,6 +381,7 @@ export function enhanceExamField(field, db, shortcuts = false) {
 function appendMath(parent, text) {
   const tokens = /(?<!\\)(\$\$([^$\n]+)\$\$|\$([^$\n]+)\$)/g;
   let offset = 0;
+  let request = 0;
   for (const match of text.matchAll(tokens)) {
     parent.append(document.createTextNode(text.slice(offset, match.index)));
     const element = document.createElement('span');
@@ -309,6 +393,7 @@ function appendMath(parent, text) {
 }
 function appendInline(parent, text, db, images) {
   let offset = 0;
+  let request = 0;
   for (const match of text.matchAll(imageToken)) {
     appendMath(parent, text.slice(offset, match.index));
     const image = document.createElement('img');
