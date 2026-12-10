@@ -1,4 +1,4 @@
-import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=13';
+import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=14';
 
 const byId = id => document.getElementById(id);
 const labels = ['A', 'B', 'C', 'D'];

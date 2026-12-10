@@ -459,7 +459,10 @@ export function enhanceExamField(field, db, shortcuts = false) {
     insert(prefix + delimiter + formula + delimiter + suffix);
   }
 
-  addButton(palette, '$ $', () => {
+  const paletteActions = document.createElement('div');
+  paletteActions.className = 'exam-palette-actions';
+  palette.append(paletteActions);
+  addButton(paletteActions, '$ $', () => {
     const { value, selectionStart: from, selectionEnd: to } = field;
     const raw = value.slice(from, to);
     if (/\r|\n/.test(raw)) {
@@ -482,13 +485,16 @@ export function enhanceExamField(field, db, shortcuts = false) {
     insert(prefix + '$' + selected + '$' + suffix, from, to);
   });
 
+  const groups = document.createElement('div');
+  groups.className = 'exam-math-groups';
+  palette.append(groups);
   for (const [group, items] of mathGroups) {
     const row = document.createElement('div');
     row.className = 'exam-math-group';
     const label = document.createElement('span');
     label.textContent = group;
     row.append(label);
-    palette.append(row);
+    groups.append(row);
     for (const [name, formula] of items) {
       const action = name === 'เส้นตรงระหว่างจุด' ? overlineSelection : () => insertMath(formula);
       const button = addButton(row, name, action);
@@ -497,7 +503,7 @@ export function enhanceExamField(field, db, shortcuts = false) {
       renderMath(button, formula);
     }
   }
-  addButton(palette, 'สมการกึ่งกลาง', () => {
+  addButton(paletteActions, 'สมการกึ่งกลาง', () => {
     const start = field.selectionStart;
     const selected = field.value.slice(start, field.selectionEnd) || 'x^2=9';
     const formula = selected.trim().replace(/^\$\$?|\$\$?$/g, '').replace(/\r?\n/g, ' ');
@@ -506,7 +512,10 @@ export function enhanceExamField(field, db, shortcuts = false) {
     insert(block);
     if (field.value !== previous) field.setSelectionRange(start + 3, start + 3 + formula.length);
   });
-  addButton(tools, 'ข้อความกึ่งกลาง', () => {
+  const formatTools = document.createElement('div');
+  formatTools.className = 'exam-format-tools';
+  tools.append(formatTools);
+  addButton(formatTools, 'ข้อความกึ่งกลาง', () => {
     const { value, selectionStart, selectionEnd } = field;
     const from = selectionStart === 0 ? 0 : value.lastIndexOf('\n', selectionStart - 1) + 1;
     const end = selectionEnd > selectionStart && value[selectionEnd - 1] === '\n' ? selectionEnd - 1 : selectionEnd;
@@ -526,24 +535,27 @@ export function enhanceExamField(field, db, shortcuts = false) {
     insert(content, from, to);
     if (field.value !== value) field.setSelectionRange(from, from + content.length);
   });
-  addButton(tools, 'ตาราง', () => insert('\n| หัวข้อ 1 | หัวข้อ 2 |\n| ข้อมูล 1 | ข้อมูล 2 |\n'));
+  addButton(formatTools, 'ตาราง', () => insert('\n| หัวข้อ 1 | หัวข้อ 2 |\n| ข้อมูล 1 | ข้อมูล 2 |\n'));
+  const imageTools = document.createElement('div');
+  imageTools.className = 'exam-image-tools';
+  tools.append(imageTools);
   const file = document.createElement('input');
   file.type = 'file';
   file.accept = imageTypes.join(',');
   file.hidden = true;
-  tools.append(file);
+  imageTools.append(file);
   const description = document.createElement('input');
   description.type = 'text';
   description.maxLength = 180;
   description.placeholder = 'คำอธิบายรูป (ถ้ามี)';
   description.setAttribute('aria-label', 'คำอธิบายรูปของ ' + field.parentElement.firstChild.textContent);
-  tools.append(description);
-  const upload = addButton(tools, 'เลือกรูป', () => file.click());
+  imageTools.append(description);
+  const upload = addButton(imageTools, 'เลือกรูป', () => file.click());
   const markerForImage = path => {
     const alt = description.value.trim() || 'รูปประกอบข้อสอบ';
     return '[[image:' + path + '|' + alt.replace(/[\]\r\n]/g, ' ').slice(0, 180) + ']]';
   };
-  addButton(tools, 'เลือกรูปที่มีอยู่', () => {
+  addButton(imageTools, 'เลือกรูปที่มีอยู่', () => {
     showImageLibrary(db, path => {
       if (!field.isConnected || field.readOnly) return;
       const marker = '\n' + markerForImage(path) + '\n';
@@ -553,15 +565,16 @@ export function enhanceExamField(field, db, shortcuts = false) {
   });
   const message = document.createElement('span');
   message.setAttribute('role', 'status');
-  tools.append(message);
+  message.className = 'exam-tool-status';
   const sizeLabel = document.createElement('label');
-  sizeLabel.textContent = 'ขนาดแสดงผลรูป';
+  sizeLabel.className = 'exam-image-size';
   const imageSize = document.createElement('select');
-  for (const [label, value] of [['เลือกขนาด', ''], ['เล็ก 35%', '35'], ['กลาง 50%', '50'], ['ใหญ่ 75%', '75'], ['ขนาดต้นฉบับ 100%', '100']]) {
+  for (const [label, value] of [['ขนาดรูป', ''], ['เล็ก 35%', '35'], ['กลาง 50%', '50'], ['ใหญ่ 75%', '75'], ['ขนาดต้นฉบับ 100%', '100']]) {
     imageSize.add(new Option(label, value));
   }
+  imageSize.setAttribute('aria-label', 'ขนาดแสดงผลรูป');
   sizeLabel.append(imageSize);
-  tools.append(sizeLabel);
+  imageTools.append(sizeLabel);
   imageSize.addEventListener('change', () => {
     const percent = imageSize.value;
     if (!percent) return;
@@ -651,7 +664,8 @@ export function enhanceExamField(field, db, shortcuts = false) {
   });
   const pasteHint = document.createElement('small');
   pasteHint.textContent = 'วางรูปจากคลิปบอร์ดได้ด้วย Ctrl+V';
-  tools.append(pasteHint);
+  pasteHint.className = 'exam-paste-hint';
+  imageTools.append(pasteHint, message);
   return tools;
 }
 
