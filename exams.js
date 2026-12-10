@@ -989,6 +989,13 @@ desmos.href = 'https://www.desmos.com/calculator';
 
     let practiceVersion = 0;
 
+  function setPracticeCount(count) {
+    const badge = byId('practice-badge');
+    badge.hidden = !(count > 0);
+    badge.textContent = count > 0 ? String(count) : '';
+    badge.setAttribute('aria-label', count + ' งานที่ยังไม่ได้ส่ง');
+  }
+
   async function showPractice() {
     if (user?.role !== 'student' || !user.practice) return;
     const request = ++practiceVersion;
@@ -1001,6 +1008,7 @@ desmos.href = 'https://www.desmos.com/calculator';
     notice.textContent = error ? 'โหลดแบบฝึกไม่สำเร็จ กรุณาเปิดแท็บอีกครั้ง'
       : data.length ? '' : 'ยังไม่มีแบบฝึกที่ได้รับมอบหมาย';
     if (error) return;
+    setPracticeCount(data.filter(task => !task.submitted_at).length);
     for (const task of data) {
       const card = add(list, 'article');
       card.className = 'operation-round';
@@ -1098,9 +1106,11 @@ dialog.addEventListener('close', () => {
     showSets,
     showReports,
     showPractice,
+    setPracticeCount,
     setUser(profile) {
       user = profile;
       practiceVersion++;
+      setPracticeCount(0);
       byId('practice-list').replaceChildren();
       byId('practice-status').textContent = '';
       if (dialog.open) dialog.close();

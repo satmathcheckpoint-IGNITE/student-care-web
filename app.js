@@ -1,7 +1,7 @@
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar } from './calendar.js?v=12';
 import { createOperations } from './operations.js?v=2';
-import { createExams } from './exams.js?v=45';
+import { createExams } from './exams.js?v=46';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -128,6 +128,15 @@ byId('show-exams').addEventListener('click', () => selectSection('exams'));
 byId('show-operations').addEventListener('click', () => selectSection('operations'));
 byId('show-reports').addEventListener('click', () => selectSection('reports'));
 
+function showStudentAccess(access) {
+  const date = value => value ? value.split('-').reverse().join('/') : '';
+  const expiry = byId('access-expiry');
+  expiry.textContent = 'เข้าเว็บไซต์และดูข้อสอบเก่าได้ถึง ' + date(access.website_end) +
+    (access.booking_end ? ' · จองนัดได้ถึง ' + date(access.booking_end) : '');
+  expiry.hidden = !access.website_end;
+  exams.setPracticeCount(access.pending_practice);
+}
+
 let viewVersion = 0;
 async function showSession(authUser) {
   const version = ++viewVersion;
@@ -142,6 +151,7 @@ async function showSession(authUser) {
   byId('paper-links').replaceChildren();
   byId('student-appointments').hidden = true;
   byId('dashboard').hidden = true;
+  byId('access-expiry').hidden = true;
   byId('claim').hidden = true;
   byId('login').hidden = Boolean(userId);
   byId('logout').hidden = !userId;
@@ -179,7 +189,11 @@ async function showSession(authUser) {
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Check Point';
   byId('identity').textContent = data.display_name;
   byId('dashboard').hidden = false;
-  byId('show-bookings').hidden = !rights.booking;
+  const bookingTab = byId('show-bookings');
+  bookingTab.disabled = !rights.booking;
+  bookingTab.title = rights.booking ? '' : 'บัญชีนี้มีสิทธิ์ดูข้อสอบเก่า';
+  byId('booking-lock').hidden = rights.booking;
+  if (!admin) showStudentAccess(rights);
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
   byId('show-practice').hidden = !currentUser.practice;
@@ -307,8 +321,11 @@ async function start() {
       const profile = currentUser;
       if (profile?.role !== 'student') return;
       const access = await db.rpc('checkpoint_permissions');
-      if (currentUser === profile && (access.error || !access.data?.papers || access.data.booking !== profile.booking)) {
+      if (currentUser !== profile) return;
+      if (access.error || !access.data?.papers || access.data.booking !== profile.booking) {
         await showSession(signedInUser);
+      } else {
+        showStudentAccess(access.data);
       }
     }, 60000);
   } catch {
