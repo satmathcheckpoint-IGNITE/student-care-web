@@ -381,3 +381,29 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
   line-height: 1.55;
   color: #141414;
 }
+
+.wordmark-login { display: none; }
+body:has(#login:not([hidden])) {
+  --login-red: #77171b;
+  --login-gold: #ffc629;
+  --login-cream: #faf4e9;
+  min-height: 100dvh;
+  background: var(--login-cream);
+  color: #281b1b;
+}
+body:has(#login:not([hidden])) .bar { background: #fffaf1; border-color: #e8d8c7; }
+body:has(#login:not([hidden])) .wordmark-app { display: none; }
+body:has(#login:not([hidden])) .wordmark-login { display: block; font-size: clamp(.95rem, 3.6vw, 1.3rem); letter-spacing: 0; }
+body:has(#login:not([hidden])) .brand-icon { background: var(--login-gold); color: #2c1716; flex-shrink: 0; }
+#login { border-color: #e9d9c6; background: #fffdf9; box-shadow: 0 18px 55px #681a1718; }
+#login .access-intro {
+  background: linear-gradient(150deg, #8c2020, #5e0f16);
+  border-top: 5px solid var(--login-gold);
+}
+#login .mode-switch { background: #f5eadd; }
+#login .mode-switch button { color: #684a43; }
+#login .mode-switch button[aria-pressed="true"], #login .access-content h2 { color: var(--login-red); }
+#login #access-help { color: #65534d; }
+#login input { border-color: #cdb8a8; }
+#login .access-content form button { background: var(--login-gold); color: #291b0c; }
+#login :focus-visible { outline-color: var(--login-red); }

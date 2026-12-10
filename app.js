@@ -204,7 +204,7 @@ function showAccessMode(register) {
   byId('access-title').textContent = register ? 'สมัครบัญชีนักเรียน' : 'เข้าสู่ระบบ';
   byId('access-help').textContent = register
     ? 'ใช้รหัสนักเรียนและอีเมลที่ลงทะเบียนเรียน'
-    : 'ใช้อีเมลและรหัสผ่านของบัญชี Check Point';
+    : 'ใช้อีเมลและรหัสผ่านของบัญชี SAT Checkpoint';
   notify('');
 }
 

@@ -7,20 +7,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
 <body>
   <header class="bar">
-    <div class="wordmark"><span class="brand-icon" aria-hidden="true"></span><strong>Check Point</strong></div>
+    <div class="wordmark"><span class="brand-icon" aria-hidden="true"></span><strong class="wordmark-app">Check Point</strong><strong class="wordmark-login">SAT Checkpoint ติวโจทย์โคตรสำคัญ</strong></div>
     <button id="logout" class="secondary" hidden>ออกจากระบบ</button>
   </header>
   <main>
     <p id="notice" role="status" aria-live="polite"></p>
     <section id="login" class="access-panel" hidden>
       <div class="access-intro">
-        <h1>ระบบนัดหมาย<br>นักเรียน</h1>
+        <h1>SAT Services</h1>
         <div class="checkpoint-art" aria-hidden="true"><span class="brand-icon"></span></div>
       </div>
       <div class="access-content">
@@ -29,7 +29,7 @@
           <button id="show-register" type="button" aria-controls="register-form" aria-pressed="false">สมัครบัญชี</button>
         </div>
         <h2 id="access-title">เข้าสู่ระบบ</h2>
-        <p id="access-help">ใช้อีเมลและรหัสผ่านของบัญชี Check Point</p>
+        <p id="access-help">ใช้อีเมลและรหัสผ่านของบัญชี SAT Checkpoint</p>
         <form id="login-form">
           <label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
           <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
@@ -157,6 +157,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=37"></script>
+  <script type="module" src="app.js?v=38"></script>
 </body>
 </html>
