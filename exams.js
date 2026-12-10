@@ -223,10 +223,14 @@ export function createExams(db) {
     async function linkPractice(source, sets, trigger) {
     const owner = user;
     trigger.disabled = true;
-    const { data: link, error } = await db.rpc('admin_exam_practice_link', { p_source: source.id });
+    const [mapping, rounds] = await Promise.all([
+      db.rpc('admin_exam_practice_link', { p_source: source.id }),
+      db.rpc('admin_exam_report_rounds'),
+    ]);
+    const link = mapping.data;
     if (owner !== user || !trigger.isConnected) return;
     trigger.disabled = false;
-    if (error) {
+    if (mapping.error || rounds.error) {
       message.textContent = 'โหลดการผูกชุดฝึกไม่สำเร็จ กรุณาลองใหม่';
       return;
     }
@@ -241,10 +245,14 @@ export function createExams(db) {
     const select = add(label, 'select');
     select.required = true;
     select.add(new Option('เลือกชุดฝึก', ''));
-    const eligible = sets.filter(set => set.id !== source.id && set.question_count >= source.question_count);
+    const attached = new Set(rounds.data.map(round => round.exam_id));
+    const eligible = sets.filter(set => set.id !== source.id &&
+      set.question_count >= source.question_count && !attached.has(set.id));
+    add(form, 'small', 'ชุดที่ผูกกับรอบในปฏิทินจะเลือกได้เมื่อถอดออกจากทุกรอบ');
     for (const set of eligible) select.add(new Option(set.title + ' · ' + set.question_count + ' ข้อ', set.id));
     const defaultCopy = eligible.filter(set => set.title === 'สำเนา ' + source.title);
     select.value = link?.practice_id || (defaultCopy.length === 1 ? defaultCopy[0].id : '');
+    if (!select.value) select.value = '';
     const pairs = add(form, 'div');
     pairs.className = 'exam-practice-pairs';
     const feedback = add(form, 'p');
@@ -308,7 +316,7 @@ export function createExams(db) {
       if (!picker.open || owner !== user) return;
       if (result.error || !result.data) {
         save.disabled = select.disabled = false;
-        feedback.textContent = 'บันทึกการผูกไม่สำเร็จ กรุณาตรวจคู่ข้อแล้วลองใหม่';
+        feedback.textContent = 'บันทึกการผูกไม่สำเร็จ ตรวจว่าชุดฝึกไม่ได้ผูกกับรอบในปฏิทินและคู่ข้อถูกต้อง';
         return;
       }
       picker.close();
@@ -942,7 +950,8 @@ desmos.href = 'https://www.desmos.com/calculator';
       if (request !== dialogRequest) return;
       button.disabled = false;
       status.textContent = !error && result === 'saved' ? 'บันทึกแล้ว'
-        : result === 'locked' ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนชุดไม่ได้' : 'บันทึกไม่สำเร็จ';
+        : result === 'locked' ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนชุดไม่ได้'
+        : result === 'practice_only' ? 'ชุดนี้กำลังใช้เป็นชุดฝึก กรุณาเลือกชุดอื่น' : 'บันทึกไม่สำเร็จ';
     });
     const duration = add(form, 'p');
     function describeDuration() {
