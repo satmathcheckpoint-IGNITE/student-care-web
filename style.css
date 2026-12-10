@@ -198,3 +198,8 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-math-group > span { flex: 0 0 5rem; font-size: .86rem; }
 .exam-math-group button { min-width: 2.35rem; background: white; }
 .rich-tools input[type="text"] { width: min(100%, 13rem); min-height: 2rem; padding: .35rem; }
+.exam-library { width: min(850px, calc(100% - 2rem)); max-height: 85dvh; padding: 1.2rem; border: 1px solid var(--line); border-radius: 16px; color: var(--navy); }
+.exam-library::backdrop { background: #191e3699; }
+.exam-library-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap: .8rem; }
+.exam-library-card { display: grid; gap: .5rem; align-content: end; min-width: 0; padding: .55rem; border: 1px solid var(--line); border-radius: 10px; }
+.exam-library-card img { width: 100%; height: 110px; margin: 0; object-fit: contain; background: #f3f5f9; border-radius: 5px; }

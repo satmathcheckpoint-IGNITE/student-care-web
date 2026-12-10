@@ -91,6 +91,86 @@ function fileSize(bytes) {
     : (bytes / 1024).toFixed(1) + ' KB';
 }
 
+function showImageLibrary(db, choose) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'exam-library';
+  dialog.setAttribute('aria-label', 'เลือกรูปที่มีอยู่');
+  const header = document.createElement('div');
+  header.className = 'exam-dialog-header';
+  const title = document.createElement('h2');
+  title.textContent = 'เลือกรูปที่มีอยู่';
+  header.append(title);
+  addButton(header, 'ปิด', () => dialog.close());
+  const message = document.createElement('p');
+  message.setAttribute('role', 'status');
+  const grid = document.createElement('div');
+  grid.className = 'exam-library-grid';
+  const nav = document.createElement('div');
+  nav.className = 'exam-toolbar';
+  const back = addButton(nav, 'หน้าก่อน', () => void load(offset - 24));
+  const next = addButton(nav, 'หน้าถัดไป', () => void load(offset + 24));
+  dialog.append(header, message, grid, nav);
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  let offset = 0;
+  async function load(start) {
+    grid.replaceChildren();
+    back.disabled = true;
+    next.disabled = true;
+    message.textContent = 'กำลังโหลดรูป…';
+    const { data, error } = await db.rpc('admin_exam_images', { p_offset: start });
+    if (!dialog.open) return;
+    if (error || !data) {
+      message.textContent = 'โหลดคลังรูปไม่สำเร็จ';
+      offset = start;
+      back.disabled = offset === 0;
+      return;
+    }
+    offset = start;
+    back.disabled = offset === 0;
+    next.disabled = data.length <= 24;
+    message.textContent = data.length ? 'เลือกรูปเพื่อแทรกในช่องที่เปิดอยู่' : 'ยังไม่มีรูปในหน้านี้';
+    for (const [index, item] of data.slice(0, 24).entries()) {
+      const card = document.createElement('div');
+      card.className = 'exam-library-card';
+      const image = document.createElement('img');
+      image.alt = 'รูปที่ ' + (offset + index + 1);
+      image.className = 'exam-image';
+      const meta = document.createElement('small');
+      meta.textContent = new Intl.DateTimeFormat('th-TH', {
+        dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok',
+      }).format(new Date(item.uploaded_at)) + ' · ' + fileSize(item.bytes);
+      card.append(image, meta);
+      const button = addButton(card, 'ใช้รูปนี้', () => {
+        dialog.close();
+        choose(item.path);
+      });
+      button.setAttribute('aria-label', 'ใช้' + image.alt);
+      grid.append(card);
+      void readPrivateImage(db, item.path).catch(() => null).then(blob => showImageBlob(image, blob));
+    }
+  }
+  dialog.showModal();
+  void load(0);
+}
+
+function showImageBlob(image, data) {
+  if (!image.isConnected) return;
+  if (!data) {
+    image.replaceWith(document.createTextNode('โหลดรูปไม่สำเร็จ · ' + image.alt));
+    return;
+  }
+  const url = URL.createObjectURL(data);
+  const release = () => URL.revokeObjectURL(url);
+  image.addEventListener('load', release, { once: true });
+  image.addEventListener('error', () => {
+    release();
+    image.replaceWith(document.createTextNode('ไฟล์รูปแสดงไม่ได้ · ' + image.alt));
+  }, { once: true });
+  image.src = url;
+}
+
+
 export function enhanceExamField(field, db, shortcuts = false) {
   const tools = document.createElement('div');
   tools.className = 'exam-toolbar rich-tools';
@@ -149,6 +229,18 @@ export function enhanceExamField(field, db, shortcuts = false) {
   description.setAttribute('aria-label', 'คำอธิบายรูปของ ' + field.parentElement.firstChild.textContent);
   tools.append(description);
   const upload = addButton(tools, 'เลือกรูป', () => file.click());
+  const markerForImage = path => {
+    const alt = description.value.trim() || 'รูปประกอบข้อสอบ';
+    return '[[image:' + path + '|' + alt.replace(/[\]\r\n]/g, ' ').slice(0, 180) + ']]';
+  };
+  addButton(tools, 'เลือกรูปที่มีอยู่', () => {
+    showImageLibrary(db, path => {
+      if (!field.isConnected || field.readOnly) return;
+      const marker = '\n' + markerForImage(path) + '\n';
+      insert(marker, field.value.length, field.value.length);
+      description.value = '';
+    });
+  });
   const message = document.createElement('span');
   message.setAttribute('role', 'status');
   tools.append(message);
@@ -161,10 +253,8 @@ export function enhanceExamField(field, db, shortcuts = false) {
       message.textContent = 'เลือกรูป PNG, JPG หรือ WebP ขนาดต้นฉบับไม่เกิน 20 MB';
       return;
     }
-    const alt = description.value.trim() || 'รูปประกอบข้อสอบ';
-
     const path = crypto.randomUUID() + '.webp';
-    const marker = '[[image:' + path + '|' + alt.trim().replace(/[\]\r\n]/g, ' ').slice(0, 180) + ']]';
+    const marker = markerForImage(path);
     if (field.value.length + marker.length + 2 > field.maxLength) {
       message.textContent = 'เนื้อหาของช่องนี้ยาวเกินกำหนด';
       return;
@@ -233,19 +323,7 @@ function appendInline(parent, text, db, images) {
     }
     void pending.then(data => {
       if (!data) images?.delete(path);
-      if (!image.isConnected) return;
-      if (!data) {
-        image.replaceWith(document.createTextNode('โหลดรูปไม่สำเร็จ · ' + match[2]));
-        return;
-      }
-      const url = URL.createObjectURL(data);
-      const release = () => URL.revokeObjectURL(url);
-      image.addEventListener('load', release, { once: true });
-      image.addEventListener('error', () => {
-        release();
-        image.replaceWith(document.createTextNode('ไฟล์รูปแสดงไม่ได้ · ' + match[2]));
-      }, { once: true });
-      image.src = url;
+      showImageBlob(image, data);
     });
     offset = match.index + match[0].length;
   }
