@@ -4,7 +4,7 @@ const imageTypes = ['image/png', 'image/jpeg', 'image/webp'];
 const maxSourceBytes = 20 * 1024 * 1024;
 const maxUploadBytes = 5 * 1024 * 1024;
 const maxImageSide = 1600;
-const imageToken = /\[\[image:([0-9a-f-]{36}\.(?:png|jpg|webp))\|([^\]\n]*)\]\]/g;
+const imageToken = /\[\[image:([0-9a-f-]{36}\.(?:png|jpg|webp))\|([^\]\n]*)\]\](?:\[\[size:(35|50|75|100)\]\])?/g;
 
 const mathGroups = [
   ['โครงสร้าง', [
@@ -321,7 +321,7 @@ function showImageLibrary(db, choose) {
   void load(0);
 }
 
-function showImageBlob(image, data) {
+function showImageBlob(image, data, percent = 100) {
   if (!image.isConnected) return;
   if (!data) {
     image.replaceWith(document.createTextNode('โหลดรูปไม่สำเร็จ · ' + image.alt));
@@ -329,7 +329,10 @@ function showImageBlob(image, data) {
   }
   const url = URL.createObjectURL(data);
   const release = () => URL.revokeObjectURL(url);
-  image.addEventListener('load', release, { once: true });
+  image.addEventListener('load', () => {
+    if (percent !== 100) image.style.width = Math.max(1, Math.round(image.naturalWidth * percent / 100)) + 'px';
+    release();
+  }, { once: true });
   image.addEventListener('error', () => {
     release();
     image.replaceWith(document.createTextNode('ไฟล์รูปแสดงไม่ได้ · ' + image.alt));
@@ -437,6 +440,39 @@ export function enhanceExamField(field, db, shortcuts = false) {
   const message = document.createElement('span');
   message.setAttribute('role', 'status');
   tools.append(message);
+  const sizeLabel = document.createElement('label');
+  sizeLabel.textContent = 'ขนาดแสดงผลรูป';
+  const imageSize = document.createElement('select');
+  for (const [label, value] of [['เลือกขนาด', ''], ['เล็ก 35%', '35'], ['กลาง 50%', '50'], ['ใหญ่ 75%', '75'], ['ขนาดต้นฉบับ 100%', '100']]) {
+    imageSize.add(new Option(label, value));
+  }
+  sizeLabel.append(imageSize);
+  tools.append(sizeLabel);
+  imageSize.addEventListener('change', () => {
+    const percent = imageSize.value;
+    if (!percent) return;
+    imageSize.value = '';
+    const matches = [...field.value.matchAll(imageToken)];
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const hits = matches.filter(match => start === end
+      ? start >= match.index && start <= match.index + match[0].length
+      : start < match.index + match[0].length && end > match.index);
+    const target = matches.length === 1 ? matches[0] : hits.length === 1 ? hits[0] : null;
+    if (!target) {
+      message.textContent = matches.length ? 'คลิกในบรรทัดของรูปที่ต้องการปรับ แล้วเลือกขนาดอีกครั้ง' : 'แทรกรูปก่อนเลือกขนาด';
+      return;
+    }
+    const original = target[0].replace(/\[\[size:\d+\]\]$/, '');
+    const marker = percent === '100' ? original : original + '[[size:' + percent + ']]';
+    const previous = field.value;
+    insert(marker, target.index, target.index + target[0].length);
+    if (marker === target[0] || previous !== field.value) {
+      field.setSelectionRange(target.index, target.index + marker.length);
+      message.textContent = 'ตั้งขนาดแสดงผลรูปเป็น ' + percent + '% แล้ว';
+    }
+  });
+
   async function selectImage(selected) {
     if (!selected || upload.disabled || field.readOnly) return;
 
@@ -534,7 +570,7 @@ function appendInline(parent, text, db, images) {
     }
     void pending.then(data => {
       if (!data) images?.delete(path);
-      showImageBlob(image, data);
+      showImageBlob(image, data, Number(match[3] || 100));
     });
     offset = match.index + match[0].length;
   }
