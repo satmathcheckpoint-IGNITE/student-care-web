@@ -651,6 +651,41 @@ export function createExams(db) {
     });
   }
 
+  function showSubmissions(container, data) {
+    container.replaceChildren();
+    if (!data.submissions.length) {
+      add(container, 'p', 'ยังไม่มีผู้ส่งคำตอบ');
+      return;
+    }
+    function answerLabel(answer, question) {
+      if (answer == null) return '—';
+      return question.kind === 'grid' ? String(answer) : labels[Number(answer)] || '—';
+    }
+    for (const record of data.submissions) {
+      const detail = add(container, 'details');
+      detail.className = 'exam-submission';
+      add(detail, 'summary', record.name + ' · ' + record.score + '/' + data.questions.length + ' คะแนน');
+      if (record.submitted_at) add(detail, 'p', 'ส่ง ' + thaiTime.format(new Date(record.submitted_at)) + ' เวลาไทย');
+      const wrapper = add(detail, 'div');
+      wrapper.className = 'exam-timing';
+      const table = add(wrapper, 'table');
+      const header = add(add(table, 'thead'), 'tr');
+      for (const label of ['ข้อ', 'คำตอบที่ส่ง', 'เฉลย', 'ผลตรวจ', 'เวลาที่ใช้']) {
+        add(header, 'th', label).scope = 'col';
+      }
+      const rows = add(table, 'tbody');
+      data.questions.forEach((question, i) => {
+        const row = add(rows, 'tr');
+        add(row, 'th', String(i + 1)).scope = 'row';
+        add(row, 'td', answerLabel(record.answers[i], question));
+        add(row, 'td', answerLabel(question.correct, question));
+        add(row, 'td', record.correct_by_question?.[i] == null ? '—'
+          : record.correct_by_question[i] ? 'ถูก' : 'ผิด');
+        add(row, 'td', formatTime(record.elapsed_ms?.[i]));
+      });
+    }
+  }
+
   function showAdmin(slot, data, sets, request) {
     add(body, 'p', 'ข้อสอบเปิด ' + thaiTime.format(new Date(data.opens_at)) + ' เวลาไทย');
     const form = add(body, 'form');
@@ -682,14 +717,24 @@ export function createExams(db) {
     picker.addEventListener('change', describeDuration);
     describeDuration();
     if (data.exam_id) void showTiming(slot, request, true);
-    add(body, 'h3', 'คำตอบที่ส่งแล้ว');
-    if (!data.submissions.length) add(body, 'p', 'ยังไม่มีผู้ส่งคำตอบ');
-    for (const record of data.submissions) {
-      const row = add(body, 'details');
-      const points = record.score;
-      add(row, 'summary', record.name + ' · ' + points + '/' + record.answers.length);
-      add(row, 'p', record.answers.map((answer, index) => (index + 1) + '. ' + (typeof answer === 'number' ? labels[answer] : answer)).join(' · '));
-    }
+    add(body, 'h3', 'ผลสอบรายคน');
+    const refreshResults = add(body, 'button', 'อัปเดตรายการคำตอบ');
+    refreshResults.type = 'button';
+    refreshResults.className = 'secondary';
+    const results = add(body, 'div');
+    showSubmissions(results, data);
+    refreshResults.addEventListener('click', async () => {
+      refreshResults.disabled = true;
+      const { data: report, error } = await db.rpc('slot_exam', { p_slot_id: slot.id });
+      if (request !== dialogRequest) return;
+      refreshResults.disabled = false;
+      if (error || report?.status !== 'admin') {
+        status.textContent = 'โหลดผลสอบไม่สำเร็จ กรุณาลองใหม่';
+        return;
+      }
+      showSubmissions(results, report);
+      status.textContent = 'อัปเดตรายการคำตอบแล้ว';
+    });
   }
 
   dialog.addEventListener('close', () => {
