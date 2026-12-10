@@ -193,12 +193,33 @@ export function createExams(db) {
       early: 'ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน',
       none: 'รอบนี้ยังไม่มีชุดข้อสอบ',
       closed: 'ปิดรับคำตอบแล้ว',
+      expired: 'หมดเวลาทำข้อสอบแล้ว',
       submitted: 'ส่งคำตอบแล้ว',
       denied: 'บัญชีนี้ไม่มีสิทธิ์เปิดข้อสอบของรอบนี้',
     };
     if (data.title) add(body, 'h3', data.title);
     if (data.opens_at) add(body, 'p', 'เปิด ' + thaiTime.format(new Date(data.opens_at)) +
       ' · ปิด ' + thaiTime.format(new Date(data.closes_at)) + ' เวลาไทย');
+    if (data.status === 'ready') {
+      status.textContent = 'มีเวลาทำข้อสอบ ' + data.duration_minutes + ' นาที';
+      add(body, 'p', 'เมื่อเริ่มแล้ว เวลาจะเดินต่อแม้ปิดหน้าข้อสอบหรือรีเฟรช');
+      const start = add(body, 'button', 'เริ่มทำข้อสอบ');
+      start.type = 'button';
+      start.addEventListener('click', async () => {
+        start.disabled = true;
+        const result = await db.rpc('start_slot_exam', { p_slot_id: slot.id });
+        if (request !== dialogRequest) return;
+        if (result.error || !result.data || result.data.status === 'ready') {
+          status.textContent = 'เริ่มทำข้อสอบไม่สำเร็จ กรุณาลองใหม่';
+          start.disabled = false;
+          return;
+        }
+        body.replaceChildren();
+        status.textContent = '';
+        showStudent(slot, result.data, request);
+      });
+      return;
+    }
     if (data.status !== 'open') {
       status.textContent = messages[data.status] || 'เปิดข้อสอบไม่สำเร็จ';
       if (data.status === 'submitted') void showTiming(slot, request);
@@ -207,7 +228,10 @@ export function createExams(db) {
 
     const count = data.questions.length;
     const storageKey = 'checkpoint-exam:' + user.id + ':' + slot.id;
-    const closes = Date.parse(data.closes_at);
+    const closes = Date.parse(data.deadline || data.closes_at);
+    const serverTime = Date.parse(data.server_now);
+    const timeOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0;
+    const examNow = () => Date.now() + timeOffset;
     let saved;
     try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage is optional. */ }
     const answers = data.questions.map((_, i) =>
@@ -223,6 +247,7 @@ export function createExams(db) {
     toolbar.className = 'exam-toolbar';
     const total = add(toolbar, 'span');
     const currentTime = add(toolbar, 'span');
+    const remaining = data.deadline ? add(toolbar, 'strong') : null;
     const desmos = add(toolbar, 'a', 'เปิด Desmos ↗');
     desmos.href = 'https://www.desmos.com/calculator';
     desmos.target = '_blank';
@@ -236,7 +261,7 @@ export function createExams(db) {
 
     function accountTime() {
       const now = performance.now();
-      const untilClosed = Math.max(0, closes - Date.now() + (now - lastTick));
+      const untilClosed = Math.max(0, closes - examNow() + (now - lastTick));
       if (!pending) elapsed[index] += Math.round(Math.min(now - lastTick, untilClosed));
       lastTick = now;
     }
@@ -248,6 +273,7 @@ export function createExams(db) {
     function displayTime() {
       total.textContent = 'เวลารวม ' + formatTime(elapsed.reduce((sum, ms) => sum + ms, 0));
       currentTime.textContent = 'ข้อนี้ ' + formatTime(elapsed[index]);
+      if (remaining) remaining.textContent = 'เหลือ ' + formatTime(Math.ceil(Math.max(0, closes - examNow()) / 1000) * 1000);
     }
 
     function go(next) {
@@ -315,7 +341,7 @@ export function createExams(db) {
     const timer = window.setInterval(() => {
       checkpoint();
       displayTime();
-      if (Date.now() >= closes && !pending) {
+      if (examNow() >= closes && !pending) {
         stopAttempt();
         form.remove();
         status.textContent = 'หมดเวลาส่งคำตอบแล้ว';
@@ -380,6 +406,27 @@ export function createExams(db) {
       button.disabled = false;
       status.textContent = !error && result === 'saved' ? 'บันทึกแล้ว'
         : result === 'locked' ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนชุดไม่ได้' : 'บันทึกไม่สำเร็จ';
+    });
+    const durationForm = add(body, 'form');
+    const minutes = control(durationForm, 'เวลาทำข้อสอบ (นาที)', 'input');
+    minutes.type = 'number';
+    minutes.min = '1';
+    minutes.max = '1440';
+    minutes.step = '1';
+    minutes.required = false;
+    minutes.value = data.duration_minutes ?? '';
+    add(durationForm, 'p', 'ผูกชุดข้อสอบก่อนตั้งเวลา เว้นว่างเพื่อใช้เวลาปิดรับของรอบเดิม เวลาที่นักเรียนเริ่มไปแล้วจะใช้ตามเดิม');
+    const saveDuration = add(durationForm, 'button', 'บันทึกเวลาทำข้อสอบ');
+    durationForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      saveDuration.disabled = true;
+      const { data: result, error } = await db.rpc('admin_set_exam_duration', {
+        p_slot_id: slot.id, p_minutes: minutes.value === '' ? null : minutes.valueAsNumber,
+      });
+      if (request !== dialogRequest) return;
+      saveDuration.disabled = false;
+      status.textContent = !error && result === 'saved' ? 'บันทึกเวลาทำข้อสอบแล้ว'
+        : result === 'missing' ? 'กรุณาบันทึกการผูกชุดข้อสอบก่อน' : 'บันทึกเวลาทำข้อสอบไม่สำเร็จ';
     });
     if (data.exam_id) void showTiming(slot, request, true);
     add(body, 'h3', 'คำตอบที่ส่งแล้ว');
