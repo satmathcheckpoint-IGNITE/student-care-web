@@ -75,7 +75,7 @@ export function createExams(db) {
     const owner = user;
     const list = byId('exam-list');
     const message = byId('exam-list-status');
-    const result = await db.rpc('admin_exam_sets');
+    const result = await db.rpc('admin_exam_sets_with_duration');
     if (owner !== user) return;
     list.replaceChildren();
     if (result.error) {
@@ -85,7 +85,49 @@ export function createExams(db) {
     message.textContent = result.data.length ? '' : 'ยังไม่มีชุดข้อสอบ';
     for (const exam of result.data) {
       const row = add(list, 'li');
-      add(row, 'span', exam.title + ' · ' + exam.question_count + ' ข้อ ');
+      const label = add(row, 'span');
+      function describe() {
+        label.textContent = exam.title + ' · ' + exam.question_count + ' ข้อ · ' +
+          (exam.duration_minutes ? exam.duration_minutes + ' นาที ' : 'ยังไม่ได้กำหนดเวลา ');
+      }
+      describe();
+      const edit = add(row, 'button', 'แก้ไขเวลา');
+      edit.type = 'button';
+      edit.className = 'secondary';
+      edit.setAttribute('aria-label', 'แก้ไขเวลา ' + exam.title);
+      const editForm = add(row, 'form');
+      editForm.hidden = true;
+      const minutes = control(editForm, 'เวลาทำข้อสอบ (นาที)', 'input');
+      minutes.type = 'number';
+      minutes.min = '1';
+      minutes.max = '1440';
+      minutes.required = false;
+      add(editForm, 'p', 'เว้นว่างเพื่อให้ส่งได้จนถึงเวลาเริ่มเรียน');
+      const save = add(editForm, 'button', 'บันทึกเวลา');
+      edit.addEventListener('click', () => {
+        editForm.hidden = !editForm.hidden;
+        if (!editForm.hidden) {
+          minutes.value = exam.duration_minutes ?? '';
+          minutes.focus();
+        }
+      });
+      editForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        save.disabled = true;
+        const value = minutes.value === '' ? null : minutes.valueAsNumber;
+        const { data, error } = await db.rpc('admin_set_exam_set_duration', { p_exam_id: exam.id, p_minutes: value });
+        save.disabled = false;
+        if (owner !== user) return;
+        if (error || data !== 'saved') {
+          message.textContent = 'บันทึกเวลาทำข้อสอบไม่สำเร็จ';
+          return;
+        }
+        exam.duration_minutes = value;
+        describe();
+        editForm.hidden = true;
+        edit.focus();
+        message.textContent = 'บันทึกเวลาทำข้อสอบแล้ว';
+      });
       const copy = add(row, 'button', 'ทำสำเนา');
       copy.type = 'button';
       copy.className = 'secondary';
@@ -115,6 +157,7 @@ export function createExams(db) {
         const title = author.elements.title;
         const prefix = 'สำเนา ';
         title.value = prefix + exam.title.slice(0, title.maxLength - prefix.length);
+        author.elements.exam_minutes.value = exam.duration_minutes ?? '';
         message.textContent = 'แก้ไขสำเนาแล้วกดบันทึกชุดข้อสอบ';
         title.focus();
         title.select();
@@ -139,7 +182,10 @@ export function createExams(db) {
     }
     button.disabled = true;
     try {
-      const { error } = await db.rpc('admin_create_exam', { p_title: title, p_questions: values });
+      const minutes = author.elements.exam_minutes;
+      const { error } = await db.rpc('admin_create_exam_with_duration', {
+        p_title: title, p_questions: values, p_minutes: minutes.value === '' ? null : minutes.valueAsNumber,
+      });
       if (owner !== user) return;
       if (error) {
         message.textContent = 'บันทึกชุดข้อสอบไม่สำเร็จ';
@@ -407,27 +453,15 @@ export function createExams(db) {
       status.textContent = !error && result === 'saved' ? 'บันทึกแล้ว'
         : result === 'locked' ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนชุดไม่ได้' : 'บันทึกไม่สำเร็จ';
     });
-    const durationForm = add(body, 'form');
-    const minutes = control(durationForm, 'เวลาทำข้อสอบ (นาที)', 'input');
-    minutes.type = 'number';
-    minutes.min = '1';
-    minutes.max = '1440';
-    minutes.step = '1';
-    minutes.required = false;
-    minutes.value = data.duration_minutes ?? '';
-    add(durationForm, 'p', 'ผูกชุดข้อสอบก่อนตั้งเวลา เว้นว่างเพื่อใช้เวลาปิดรับของรอบเดิม เวลาที่นักเรียนเริ่มไปแล้วจะใช้ตามเดิม');
-    const saveDuration = add(durationForm, 'button', 'บันทึกเวลาทำข้อสอบ');
-    durationForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      saveDuration.disabled = true;
-      const { data: result, error } = await db.rpc('admin_set_exam_duration', {
-        p_slot_id: slot.id, p_minutes: minutes.value === '' ? null : minutes.valueAsNumber,
-      });
-      if (request !== dialogRequest) return;
-      saveDuration.disabled = false;
-      status.textContent = !error && result === 'saved' ? 'บันทึกเวลาทำข้อสอบแล้ว'
-        : result === 'missing' ? 'กรุณาบันทึกการผูกชุดข้อสอบก่อน' : 'บันทึกเวลาทำข้อสอบไม่สำเร็จ';
-    });
+    const duration = add(form, 'p');
+    function describeDuration() {
+      const selected = sets.find(exam => exam.id === picker.value);
+      duration.textContent = !selected ? '' : selected.duration_minutes
+        ? 'เวลาตามชุดข้อสอบ ' + selected.duration_minutes + ' นาที'
+        : 'ชุดนี้ใช้เวลาได้จนถึงเวลาเริ่มเรียน';
+    }
+    picker.addEventListener('change', describeDuration);
+    describeDuration();
     if (data.exam_id) void showTiming(slot, request, true);
     add(body, 'h3', 'คำตอบที่ส่งแล้ว');
     if (!data.submissions.length) add(body, 'p', 'ยังไม่มีผู้ส่งคำตอบ');
@@ -463,7 +497,7 @@ export function createExams(db) {
       if (!dialog.open) dialog.showModal();
       const [exam, sets] = await Promise.all([
         db.rpc('slot_exam', { p_slot_id: slot.id }),
-        admin ? db.rpc('admin_exam_sets') : Promise.resolve({ data: [] }),
+        admin ? db.rpc('admin_exam_sets_with_duration') : Promise.resolve({ data: [] }),
       ]);
       if (request !== dialogRequest) return;
       if (exam.error || sets.error) {

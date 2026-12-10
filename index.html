@@ -108,6 +108,7 @@
         <ul id="exam-list"></ul>
         <form id="exam-author">
           <label>ชื่อชุดข้อสอบ<input name="title" maxlength="120" required></label>
+          <label>เวลาทำข้อสอบ (นาที)<input name="exam_minutes" type="number" min="1" max="1440"></label>
           <div id="exam-questions"></div>
           <div class="actions">
             <button id="exam-add-question" type="button" class="secondary">เพิ่มข้อคำถาม</button>
@@ -125,6 +126,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=13"></script>
+  <script type="module" src="app.js?v=14"></script>
 </body>
 </html>
