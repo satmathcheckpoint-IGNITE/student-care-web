@@ -534,7 +534,14 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   pointer-events: none; overflow: hidden;
 }
 .reindeer-herd { position: absolute; bottom: 0; width: 57%; height: 94%; left: 16%; }
-.reindeer-herd i { display: block; height: 100%; background: url("storybook-fawn.svg?v=2") center bottom / contain no-repeat; }
+.reindeer-herd svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .reindeer-herd { animation: fawn-arrive 6s linear 1; }
+  .fawn-step-a, .fawn-step-b { transform-box: fill-box; transform-origin: 50% 4%; animation: fawn-step 1s ease-in-out 6; }
+  .fawn-step-b { animation-direction: reverse; }
+}
+@keyframes fawn-arrive { from { transform: translateX(78%); } to { transform: translateX(0); } }
+@keyframes fawn-step { 0%,100% { transform: rotate(0); } 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
 #calendar:has([data-month="12"]) #calendar-month { text-align: center; color: #4b341f; font-size: clamp(1.35rem,3.4vw,2.2rem); }
 #calendar:has([data-month="12"]) #calendar-month::before,
 #calendar:has([data-month="12"]) #calendar-month::after { content: "─ ❧ ─" / ""; padding: 0 .55em; color: #a58748; font-size: .6em; vertical-align: middle; }
@@ -563,7 +570,7 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   padding: clamp(.65rem, 3vw, 2.3rem);
   border: 3px solid transparent;
   border-radius: 16px;
-  background: linear-gradient(150deg,#fffaf0,#fcf3df 65%,#fffaf0) padding-box, var(--frame-gold) border-box;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23745125' opacity='.065' filter='url(%23grain)' d='M0 0h160v160H0z'/%3E%3C/svg%3E") padding-box, linear-gradient(150deg,#fffaf0,#fcf3df 65%,#fffaf0) padding-box, var(--frame-gold) border-box;
   box-shadow: inset 0 0 0 2px #fff8e5, inset 0 0 0 3px #cbb07a, 0 3px 8px #63461b21;
 }
 .calendar-frame .frame-corner { display: none; }
