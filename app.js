@@ -205,7 +205,8 @@ async function showSession(authUser) {
   byId('show-operations').hidden = !admin;
   byId('show-reports').hidden = !admin;
   notify('');
-  selectSection(rights.booking ? 'booking' : 'papers');
+  const appointmentLink = location.hash === '#appointments' && currentUser.appointments;
+  selectSection(appointmentLink ? 'appointments' : rights.booking ? 'booking' : 'papers');
   if (rights.booking) calendar.showFor(currentUser);
 }
 
@@ -339,3 +340,7 @@ async function start() {
 }
 
 start();
+
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#appointments') void selectSection('appointments');
+});
