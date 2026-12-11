@@ -465,3 +465,12 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 .practice-badge { display: inline-block; min-width: 1.45em; padding: .08em .3em; border-radius: 1em; background: var(--lime); color: #291b0c; text-align: center; font-size: .82em; }
 
 .booking-subnav { padding-inline-start: .65rem; border-inline-start: 3px solid var(--lime); margin-top: -.3rem; }
+
+.password-field { position: relative; margin-top: .42rem; }
+#login-password { padding-right: 3rem; }
+#login-password::-ms-reveal { display: none; }
+#login #eye { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; min-height: 40px; margin: 0; padding: 0; display: grid; place-items: center; background: transparent; border: 0; color: #791b21; }
+#eye[aria-pressed="false"] .slash { display: none; }
+.remember { display: flex; gap: .55rem; align-items: center; }
+.remember input { width: 1rem; min-height: 1rem; accent-color: #791b21; }
+.remember[hidden] { display: none; }

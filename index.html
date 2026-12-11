@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=48">
+  <link rel="stylesheet" href="style.css?v=52">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -32,8 +32,9 @@
         <p id="access-help">ใช้อีเมลและรหัสผ่านของบัญชี SAT Checkpoint</p>
         <form id="login-form">
           <label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
-          <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
-          <button>เข้าสู่ระบบ</button>
+          <div><label for="login-password">รหัสผ่าน</label><div class="password-field"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false" aria-controls="login-password"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button></div></div>
+          <label class="remember" hidden><input type="checkbox" id="remember">จำรหัสผ่านบนอุปกรณ์นี้</label>
+          <button type="submit">เข้าสู่ระบบ</button>
         </form>
         <form id="register-form" hidden>
           <label>รหัสนักเรียน<input name="student_code" autocomplete="off" maxlength="100" required></label>
@@ -176,6 +177,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=51"></script>
+  <script type="module" src="app.js?v=52"></script>
 </body>
 </html>

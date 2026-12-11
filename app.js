@@ -219,9 +219,18 @@ async function showSession(authUser) {
   if (rights.booking) calendar.showFor(currentUser);
 }
 
+const eye = byId('eye');
+const remember = byId('remember');
+remember.parentElement.hidden = !(window.PasswordCredential && navigator.credentials?.store);
+function showPassword(show) {
+  loginForm.elements.password.type = show ? 'text' : 'password';
+  eye.setAttribute('aria-pressed', String(show));
+}
+eye.addEventListener('click', () => showPassword(loginForm.elements.password.type === 'password'));
+
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const control = loginForm.querySelector('button');
+  const control = loginForm.querySelector('button[type=submit]');
   control.disabled = true;
   notify('');
   try {
@@ -230,6 +239,13 @@ loginForm.addEventListener('submit', async (event) => {
       password: loginForm.elements.password.value,
     });
     if (error) throw error;
+    if (remember.checked) {
+      try {
+        const credential = new PasswordCredential({ id: loginForm.elements.email.value.trim(), password: loginForm.elements.password.value });
+        navigator.credentials.store(credential).catch(() => {});
+      } catch { /* Saving may be disabled by browser settings. */ }
+    }
+    showPassword(false);
     loginForm.reset();
     await showSession(data.user);
   } catch {
@@ -240,6 +256,7 @@ loginForm.addEventListener('submit', async (event) => {
 });
 
 function showAccessMode(register) {
+  showPassword(false);
   loginForm.hidden = register;
   registerForm.hidden = !register;
   byId('show-login').setAttribute('aria-pressed', String(!register));
