@@ -133,11 +133,20 @@ byId('show-operations').addEventListener('click', () => selectSection('operation
 byId('show-reports').addEventListener('click', () => selectSection('reports'));
 
 function showStudentAccess(access) {
-  const date = value => value ? value.split('-').reverse().join('/') : '';
   const expiry = byId('access-expiry');
-  expiry.textContent = 'เข้าเว็บไซต์และดูข้อสอบเก่าได้ถึง ' + date(access.website_end) +
-    (access.booking_end ? ' · จองนัดได้ถึง ' + date(access.booking_end) : '');
-  expiry.hidden = !access.website_end;
+  expiry.replaceChildren();
+  const permissions = [
+    ['จองนัดและแบบฝึกแก้ข้อผิด', access.booking, access.booking_end],
+    ['ข้อสอบเก่า', access.papers, access.website_end],
+  ];
+  for (const [label, active, end] of permissions) {
+    if (expiry.hasChildNodes()) expiry.append(document.createElement('br'));
+    const status = end
+      ? (active ? 'ใช้ได้ถึง ' : 'หมดอายุแล้วเมื่อ ') + end.split('-').reverse().join('/')
+      : 'ไม่มีสิทธิ์';
+    addText(expiry, 'span', label + ' · ' + status);
+  }
+  expiry.hidden = false;
   exams.setPracticeCount(access.booking ? access.pending_practice : 0);
 }
 
