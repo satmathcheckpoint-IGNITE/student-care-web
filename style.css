@@ -533,11 +533,8 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   display: block; position: absolute; bottom: 5%; left: 24%; width: 32%; height: 82%; pointer-events: none;
   pointer-events: none; overflow: hidden;
 }
-.reindeer-herd { position: absolute; bottom: 0; width: 57%; height: 94%; left: 0; animation: christmas-crossing 18s linear infinite alternate; }
-.reindeer-herd i { display: block; height: 100%; background: url("storybook-fawn.svg") center bottom / contain no-repeat; animation: deer-turn 36s steps(1,end) infinite; }
-@keyframes christmas-crossing { from { transform: translateX(73%); } to { transform: translateX(0); } }
-@keyframes deer-turn { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
-@media (prefers-reduced-motion: reduce) { .reindeer-herd,.reindeer-herd i { animation: none; } }
+.reindeer-herd { position: absolute; bottom: 0; width: 57%; height: 94%; left: 16%; }
+.reindeer-herd i { display: block; height: 100%; background: url("storybook-fawn.svg?v=2") center bottom / contain no-repeat; }
 #calendar:has([data-month="12"]) #calendar-month { text-align: center; color: #4b341f; font-size: clamp(1.35rem,3.4vw,2.2rem); }
 #calendar:has([data-month="12"]) #calendar-month::before,
 #calendar:has([data-month="12"]) #calendar-month::after { content: "─ ❧ ─" / ""; padding: 0 .55em; color: #a58748; font-size: .6em; vertical-align: middle; }
