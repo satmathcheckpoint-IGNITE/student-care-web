@@ -370,10 +370,43 @@ export function createCalendar(db, openExam) {
     return load();
   }
 
+  const frame = days.closest('.calendar-frame');
+  let reveal = null;
+  function endReveal() {
+    if (!reveal) return;
+    reveal.animation.cancel();
+    reveal.layer.remove();
+    reveal = null;
+    frame.style.removeProperty('min-height');
+    days.inert = false;
+  }
+
+  function navigateMonth(date) {
+    const changed = firstOfMonth(date) !== month;
+    if (changed && byId('calendar').querySelector('.calendar-heading').dataset.month === '12'
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const height = frame.getBoundingClientRect().height;
+      endReveal();
+      frame.style.minHeight = height + 'px';
+      const layer = document.createElement('div');
+      layer.className = 'calendar-scene-reveal';
+      layer.setAttribute('aria-hidden', 'true');
+      frame.append(layer);
+      days.inert = true;
+      const animation = layer.animate([
+        { opacity: 0 }, { opacity: 1, offset: .12 },
+        { opacity: 1, offset: .82 }, { opacity: 0 },
+      ], { duration: 850, easing: 'linear' });
+      reveal = { layer, animation };
+      animation.onfinish = () => { if (reveal?.animation === animation) endReveal(); };
+    }
+    return goTo(date);
+  }
+
   const today = () => Date.parse(localInput(Date.now()).slice(0, 10));
-  byId('calendar-prev').addEventListener('click', () => goTo(firstOfMonth(month, -1)));
-  byId('calendar-next').addEventListener('click', () => goTo(firstOfMonth(month, 1)));
-  byId('calendar-today').addEventListener('click', () => goTo(today()));
+  byId('calendar-prev').addEventListener('click', () => navigateMonth(firstOfMonth(month, -1)));
+  byId('calendar-next').addEventListener('click', () => navigateMonth(firstOfMonth(month, 1)));
+  byId('calendar-today').addEventListener('click', () => navigateMonth(today()));
   reset.addEventListener('click', resetEditor);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -427,6 +460,7 @@ export function createCalendar(db, openExam) {
   return {
     refresh() { return goTo(selectedDay); },
     showFor(profile) {
+      endReveal();
       user = profile;
       editor.hidden = profile?.role !== 'admin';
       editor.open = false;

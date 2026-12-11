@@ -580,3 +580,11 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 #avatar-options label:has(:checked) { border-color: #85333a; background: #fbf3e7; }
 #avatar-options label:focus-within { outline: 2px solid #286259; outline-offset: -2px; }
 #avatar-dialog .actions { justify-content: flex-end; }
+
+.calendar-scene-reveal {
+  position: absolute;
+  inset: 3px;
+  z-index: 2;
+  border-radius: inherit;
+  background: #fbf2de url("december-story-scene.webp") center / contain no-repeat;
+}
