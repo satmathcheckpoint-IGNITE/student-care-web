@@ -476,3 +476,140 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 .remember[hidden] { display: none; }
 
 #identity.student-name { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; line-height: 1.3; color: #781921; overflow-wrap: anywhere; margin-block: .4rem 1rem; }
+
+/* Seasonal calendar cover. The booking grid keeps its own state colors. */
+#calendar .calendar-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  padding: clamp(1rem, 3vw, 2.1rem);
+  border-radius: 1rem;
+  color: white;
+  background: linear-gradient(110deg, var(--season-dark, #103f36), var(--season-light, #286452));
+}
+.calendar-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle at 70% 20%, #fff5 1px, transparent 2px) 0 0 / 39px 37px,
+              radial-gradient(circle at 35% 72%, #fff4 1px, transparent 2px) 0 0 / 63px 51px;
+}
+.calendar-heading h2 { margin: 0; color: white; }
+#calendar .calendar-season { margin: .15rem 0 0; font-weight: 650; color: #fff0be; }
+html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=th] { display: none; }
+.season-art { display: flex; align-items: center; gap: .25em; font-size: clamp(1.25rem, 3vw, 2rem); line-height: 1; pointer-events: none; }
+.season-art b { font-size: 1.8em; filter: drop-shadow(0 3px 5px #0003); }
+.season-art span:first-child { transform: translateY(-.3em) rotate(-12deg); }
+.season-art span:last-child { transform: translateY(.35em) rotate(10deg); }
+.calendar-heading .actions { align-items: center; }
+@media (max-width: 600px) {
+  #calendar .calendar-heading { gap: .8rem; }
+  .calendar-heading .actions { flex-basis: 100%; }
+}
+
+
+/* Christmas stationery and a separate flight path below the controls. */
+.reindeer-track { display: none; }
+#calendar:has(.calendar-heading[data-month="12"]) {
+  background: linear-gradient(125deg, #fffcf5, #fbf4e6);
+  border-color: #d9c7a5;
+}
+#calendar .calendar-heading[data-month="12"] {
+  min-height: clamp(10rem, 20vw, 17rem);
+  padding: 1.6rem clamp(.85rem, 4vw, 3rem) 2.9rem;
+  background: url("december-forest.webp") center 50% / cover, linear-gradient(110deg,#0c322a,#185341 57%,#10372e);
+  border: 3px double #e6cd8b;
+  box-shadow: 0 3px 10px #56401926;
+}
+.calendar-heading[data-month="12"] .season-art { visibility: hidden; }
+.calendar-heading[data-month="12"] h2 { color: #fff2cb; font-size: clamp(1.55rem, 3.3vw, 2.45rem); text-shadow: 0 2px 9px #071c15; }
+.calendar-heading[data-month="12"] .calendar-season, .calendar-heading[data-month="12"]::before { display: none; }
+.calendar-heading[data-month="12"] .actions button { background: #fff7e5; border: 3px double #b89b60; color: #692b29; }
+.calendar-heading[data-month="12"] .reindeer-track {
+  display: block; position: absolute; bottom: .2rem; inset-inline: 0; height: 2.85rem;
+  pointer-events: none; overflow: hidden;
+}
+.reindeer-herd { position: absolute; right: 0; width: 100%; display: flex; gap: .22rem; justify-content: flex-end;
+  animation: christmas-crossing 13s linear infinite; }
+.reindeer-herd i { display: block; width: 3.8rem; height: 2.55rem; background: url("reindeer-gold.svg") center / contain no-repeat; filter: drop-shadow(0 1px 2px #152016); animation: christmas-bound .85s ease-in-out infinite alternate; }
+.reindeer-herd i + i { width: 2.85rem; height: 1.95rem; align-self: end; animation-delay: -.48s; }
+@keyframes christmas-crossing { from { transform: translateX(7rem); } to { transform: translateX(-100%); } }
+@keyframes christmas-bound { to { transform: translateY(-.25rem) rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .reindeer-herd, .reindeer-herd i { animation: none; }
+  .reindeer-herd { right: 18%; }
+}
+#calendar:has([data-month="12"]) #calendar-month { text-align: center; color: #805d26; font-size: clamp(1.25rem,3vw,1.7rem); }
+#calendar:has([data-month="12"]) #calendar-month::before,
+#calendar:has([data-month="12"]) #calendar-month::after { content: "✦" / ""; padding: 0 .55em; color: #a58748; font-size: .6em; vertical-align: middle; }
+#calendar:has([data-month="12"]) .calendar-weekdays { color: #254e40; }
+#dashboard #calendar:has([data-month="12"]) .calendar-cell {
+  background: linear-gradient(140deg,#fffdf6,#fbf1df);
+  color: #662428; border: 1px solid #bdab82;
+  box-shadow: inset 0 0 0 3px #fff9e9,inset 0 0 0 4px #e7d9ba,0 2px 4px #64461c1a;
+  position: relative;
+}
+#dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-current="date"] { outline: 2px dashed #946827; outline-offset: -3px; }
+#dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-pressed="true"] { color: white; background: linear-gradient(125deg,#651321,#9d2730,#69151e); box-shadow: inset 0 0 0 3px #741f27,inset 0 0 0 4px #cfb274; }
+#calendar:has([data-month="12"]) #calendar-day-details { background: #fff7e7; border: 3px double #ccb98e; }
+@media (max-width:600px) {
+  #calendar .calendar-heading[data-month="12"] { background-size: cover; background-position: 52% center; }
+  .calendar-heading[data-month="12"] .season-art { display: none; }
+}
+
+/* Gilded frame around the December date grid. */
+#calendar:has([data-month="12"]) .calendar-frame {
+  --frame-gold: linear-gradient(126deg,#855a22,#edcf88 14%,#a17130 28%,#fff0bf 44%,#b38641 58%,#f1d593 77%,#93672b);
+  position: relative;
+  margin-top: 1rem;
+  padding: clamp(.65rem, 2.4vw, 1.65rem);
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: linear-gradient(150deg,#fffaf0,#fcf3df 65%,#fffaf0) padding-box, var(--frame-gold) border-box;
+  box-shadow: inset 0 0 0 2px #fff8e5, inset 0 0 0 3px #cbb07a, 0 3px 8px #63461b21;
+}
+.calendar-frame .frame-corner { display: none; }
+#calendar:has([data-month="12"]) .frame-corner {
+  display: block; position: absolute; width: clamp(1.6rem,5vw,3.35rem); aspect-ratio: 1;
+  background: url("calendar-filigree.svg") center/contain no-repeat; pointer-events: none;
+}
+.frame-corner.tl { top: 4px; left: 4px; }
+.frame-corner.tr { top: 4px; right: 4px; transform: rotate(90deg); }
+.frame-corner.br { bottom: 4px; right: 4px; transform: rotate(180deg); }
+.frame-corner.bl { bottom: 4px; left: 4px; transform: rotate(270deg); }
+#calendar:has([data-month="12"]) .calendar-frame #calendar-month { margin: .1rem 0 .75rem; }
+#dashboard #calendar:has([data-month="12"]) .calendar-cell {
+  border: 2px solid transparent;
+  background: linear-gradient(135deg,#fffdf7,#fbf0db) padding-box,var(--frame-gold) border-box;
+  box-shadow: inset 0 0 0 2px #fff9eb,inset 0 0 0 3px #d8c395,0 2px 4px #75511d26;
+}
+#dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-pressed="true"] {
+  background: linear-gradient(125deg,#671322,#9b2832,#6e1722) padding-box,var(--frame-gold) border-box;
+  box-shadow: inset 0 0 0 2px #781e29,inset 0 0 0 3px #e0bd78,0 2px 5px #69351835;
+}
+#calendar:has([data-month="12"]) .calendar-cell:focus-visible { outline: 3px solid #145a51 !important; outline-offset: 1px !important; }
+
+@property --calendar-trace-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.calendar-cell { position: relative; }
+.calendar-gold-trace {
+  position: absolute; inset: -1px; padding: 2px; border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--calendar-trace-angle), transparent 0deg 285deg,
+    #d49b38 324deg, #ffe598 348deg, #fffadd 359deg, transparent 360deg);
+  mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
+  animation: calendar-gold-lap 500ms linear 1;
+}
+@keyframes calendar-gold-lap {
+  from { --calendar-trace-angle: 0deg; }
+  to { --calendar-trace-angle: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-gold-trace { visibility: hidden; }
+}

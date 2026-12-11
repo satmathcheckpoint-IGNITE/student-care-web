@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=54">
+  <link rel="stylesheet" href="style.css?v=61">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -72,20 +72,29 @@
         <div class="calendar-heading">
           <div>
             <h2 data-student-label>ปฏิทิน</h2>
+            <p class="calendar-season"><span lang="th"></span><span lang="en"></span></p>
 
           </div>
+          <div class="reindeer-track" aria-hidden="true"><span class="reindeer-herd"><i></i><i></i></span></div>
+          <div class="season-art" aria-hidden="true"><span></span><b></b><span></span></div>
           <div class="actions" aria-label="เลื่อนเดือน" data-en-label="Change month">
             <button id="calendar-prev" type="button" class="secondary" aria-label="เดือนก่อนหน้า" data-en-label="Previous month">←</button>
             <button id="calendar-today" type="button" class="secondary" data-student-label>เดือนนี้</button>
             <button id="calendar-next" type="button" class="secondary" aria-label="เดือนถัดไป" data-en-label="Next month">→</button>
           </div>
         </div>
-        <h3 id="calendar-month" aria-live="polite"></h3>
-        <p id="calendar-status" role="status"></p>
-        <div class="calendar-weekdays" aria-hidden="true">
-          <span data-student-label>จ.</span><span data-student-label>อ.</span><span data-student-label>พ.</span><span data-student-label>พฤ.</span><span data-student-label>ศ.</span>
+        <div class="calendar-frame">
+          <i class="frame-corner tl" aria-hidden="true"></i>
+          <i class="frame-corner tr" aria-hidden="true"></i>
+          <i class="frame-corner bl" aria-hidden="true"></i>
+          <i class="frame-corner br" aria-hidden="true"></i>
+          <h3 id="calendar-month" aria-live="polite"></h3>
+          <p id="calendar-status" role="status"></p>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span data-student-label>จ.</span><span data-student-label>อ.</span><span data-student-label>พ.</span><span data-student-label>พฤ.</span><span data-student-label>ศ.</span>
+          </div>
+          <div id="calendar-days"></div>
         </div>
-        <div id="calendar-days"></div>
         <section id="calendar-day-details" aria-label="รอบจองของวันที่เลือก" data-en-label="Sessions on selected date"></section>
         <details id="calendar-editor" hidden>
           <summary id="calendar-editor-title">เปิดรอบจอง</summary>
@@ -178,6 +187,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=54"></script>
+  <script type="module" src="app.js?v=58"></script>
 </body>
 </html>

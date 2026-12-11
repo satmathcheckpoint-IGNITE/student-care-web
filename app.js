@@ -1,6 +1,6 @@
 import { t, dateFormatter, setLanguage } from './student-language.js';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=14';
+import { createCalendar } from './calendar.js?v=18';
 import { createOperations } from './operations.js?v=2';
 import { createExams } from './exams.js?v=48';
 
