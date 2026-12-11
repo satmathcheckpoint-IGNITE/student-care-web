@@ -508,13 +508,16 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   --frame-gold: linear-gradient(126deg,#855a22,#edcf88 14%,#a17130 28%,#fff0bf 44%,#b38641 58%,#f1d593 77%,#93672b);
   position: relative;
   margin-top: .4rem;
-  padding: clamp(.7rem, 2vw, 1.4rem) clamp(.65rem, 3vw, 2.4rem);
+  overflow: hidden;
   border: 3px solid transparent;
   border-radius: 16px;
-  background: linear-gradient(180deg,#fff6dfd9 0%,#fffaeb78 25%,#fff7e590 100%) padding-box,
-    url("december-story-scene.webp") center 24% / max(100%, 38rem) auto no-repeat padding-box,
+  background: url("december-story-scene.webp") center top / cover no-repeat padding-box,
     linear-gradient(#fcf3df,#fffaf0) padding-box, var(--frame-gold) border-box;
   box-shadow: inset 0 0 0 2px #fff8e5, inset 0 0 0 3px #cbb07a, 0 3px 8px #63461b21;
+}
+#calendar:has([data-month="12"]) .calendar-grid-content {
+  padding: clamp(.7rem, 2vw, 1.4rem) clamp(.65rem, 3vw, 2.4rem);
+  background: linear-gradient(180deg,#fff6dfdf,#fffaeb99 25%,#fff7e5b5);
 }
 .calendar-frame .frame-corner { display: none; }
 #calendar:has([data-month="12"]) .frame-corner {
@@ -581,10 +584,3 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 #avatar-options label:focus-within { outline: 2px solid #286259; outline-offset: -2px; }
 #avatar-dialog .actions { justify-content: flex-end; }
 
-.calendar-scene-reveal {
-  position: absolute;
-  inset: 3px;
-  z-index: 2;
-  border-radius: inherit;
-  background: #fbf2de url("december-story-scene.webp") center / contain no-repeat;
-}

@@ -371,13 +371,13 @@ export function createCalendar(db, openExam) {
   }
 
   const frame = days.closest('.calendar-frame');
+  const gridContent = days.closest('.calendar-grid-content');
   let reveal = null;
   function endReveal() {
     if (!reveal) return;
-    reveal.animation.cancel();
-    reveal.layer.remove();
+    reveal.cancel();
     reveal = null;
-    frame.style.removeProperty('min-height');
+    frame.style.removeProperty('height');
     days.inert = false;
   }
 
@@ -387,18 +387,14 @@ export function createCalendar(db, openExam) {
         && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const height = frame.getBoundingClientRect().height;
       endReveal();
-      frame.style.minHeight = height + 'px';
-      const layer = document.createElement('div');
-      layer.className = 'calendar-scene-reveal';
-      layer.setAttribute('aria-hidden', 'true');
-      frame.append(layer);
+      frame.style.height = height + 'px';
       days.inert = true;
-      const animation = layer.animate([
-        { opacity: 0 }, { opacity: 1, offset: .12 },
-        { opacity: 1, offset: .82 }, { opacity: 0 },
+      const animation = gridContent.animate([
+        { opacity: 1 }, { opacity: 0, offset: .12 },
+        { opacity: 0, offset: .82 }, { opacity: 1 },
       ], { duration: 850, easing: 'linear' });
-      reveal = { layer, animation };
-      animation.onfinish = () => { if (reveal?.animation === animation) endReveal(); };
+      reveal = animation;
+      animation.onfinish = () => { if (reveal === animation) endReveal(); };
     }
     return goTo(date);
   }
