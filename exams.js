@@ -990,10 +990,12 @@ desmos.href = 'https://www.desmos.com/calculator';
     let practiceVersion = 0;
 
   function setPracticeCount(count) {
-    const badge = byId('practice-badge');
-    badge.hidden = !(count > 0);
-    badge.textContent = count > 0 ? String(count) : '';
-    badge.setAttribute('aria-label', count + ' งานที่ยังไม่ได้ส่ง');
+    for (const id of ['practice-badge', 'booking-badge']) {
+      const badge = byId(id);
+      badge.hidden = !(count > 0);
+      badge.textContent = count > 0 ? String(count) : '';
+      badge.setAttribute('aria-label', count + ' งานที่ยังไม่ได้ส่ง');
+    }
   }
 
   async function showPractice() {

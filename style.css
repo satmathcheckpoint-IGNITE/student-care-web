@@ -1,9 +1,9 @@
 :root {
   font-family: "Noto Sans Thai", system-ui, sans-serif;
-  color: #171d32;
-  background: #f3f4f8;
-  --navy: #191e36;
-  --lime: #d9f574;
+  color: #281b1b;
+  background: #faf4e9;
+  --navy: #77171b;
+  --lime: #ffc629;
   --line: #dce0ea;
   --muted: #555f74;
 }
@@ -460,6 +460,8 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 }
 
 .access-expiry { margin-block: -.35rem .85rem; font-size: .88rem; }
-.checkpoint-tabs #show-bookings:disabled { cursor: not-allowed; opacity: 1; background: #f2e7db; color: #6c544a; }
+.booking-subnav button:disabled { cursor: not-allowed; opacity: 1; background: #f2e7db; color: #6c544a; }
 #booking-lock { font-size: .78em; }
 .practice-badge { display: inline-block; min-width: 1.45em; padding: .08em .3em; border-radius: 1em; background: var(--lime); color: #291b0c; text-align: center; font-size: .82em; }
+
+.booking-subnav { padding-inline-start: .65rem; border-inline-start: 3px solid var(--lime); margin-top: -.3rem; }

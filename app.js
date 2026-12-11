@@ -1,7 +1,7 @@
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar } from './calendar.js?v=12';
 import { createOperations } from './operations.js?v=2';
-import { createExams } from './exams.js?v=46';
+import { createExams } from './exams.js?v=47';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -77,6 +77,9 @@ async function selectSection(section) {
   byId('show-operations').setAttribute('aria-pressed', String(section === 'operations'));
   if (section !== 'operations') operations.clear();
   const booking = section === 'booking';
+  const bookingGroup = booking || section === 'appointments' || section === 'practice';
+  byId('booking-subnav').hidden = user.role !== 'student' || !bookingGroup;
+  byId('show-calendar').setAttribute('aria-pressed', String(booking));
   const papers = section === 'papers';
   byId('calendar').hidden = !booking;
   byId('student-appointments').hidden = section !== 'appointments';
@@ -84,7 +87,7 @@ async function selectSection(section) {
   byId('past-papers').hidden = !papers;
   byId('exam-sets').hidden = section !== 'exams';
   byId('exam-reports').hidden = section !== 'reports';
-  byId('show-bookings').setAttribute('aria-pressed', String(booking));
+  byId('show-bookings').setAttribute('aria-pressed', String(bookingGroup));
   byId('show-papers').setAttribute('aria-pressed', String(papers));
   byId('show-exams').setAttribute('aria-pressed', String(section === 'exams'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
@@ -120,7 +123,8 @@ async function selectSection(section) {
   }
 }
 
-byId('show-bookings').addEventListener('click', () => selectSection('booking'));
+byId('show-bookings').addEventListener('click', () => selectSection(currentUser?.booking ? 'booking' : 'practice'));
+byId('show-calendar').addEventListener('click', () => selectSection('booking'));
 byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
 byId('show-practice').addEventListener('click', () => selectSection('practice'));
 byId('show-papers').addEventListener('click', () => selectSection('papers'));
@@ -190,8 +194,9 @@ async function showSession(authUser) {
   byId('identity').textContent = data.display_name;
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');
-  bookingTab.disabled = !rights.booking;
-  bookingTab.title = rights.booking ? '' : 'บัญชีนี้มีสิทธิ์ดูข้อสอบเก่า';
+  byId('booking-label').textContent = admin ? 'จองนัด' : 'นัดจอง';
+  bookingTab.title = rights.booking ? '' : 'สิทธิ์จองรอบถูกล็อก เปิดดูแบบฝึกของคุณได้';
+  byId('show-calendar').disabled = !rights.booking;
   byId('booking-lock').hidden = rights.booking;
   if (!admin) showStudentAccess(rights);
   byId('show-appointments').hidden = !currentUser.appointments;
