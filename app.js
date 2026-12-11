@@ -1,14 +1,15 @@
+import { t, dateFormatter, setLanguage } from './student-language.js';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=12';
+import { createCalendar } from './calendar.js?v=13';
 import { createOperations } from './operations.js?v=2';
-import { createExams } from './exams.js?v=47';
+import { createExams } from './exams.js?v=48';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
 const registerForm = byId('register-form');
 const upcoming = byId('upcoming-appointments');
 const history = byId('appointment-history');
-const dateFormat = new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
+const dateFormat = dateFormatter({
   timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23',
 });
 let db;
@@ -37,18 +38,18 @@ async function loadAppointments() {
   const state = byId('appointment-status');
   upcoming.replaceChildren();
   history.replaceChildren();
-  state.textContent = 'กำลังโหลดนัดหมาย…';
+  state.textContent = t('กำลังโหลดนัดหมาย…');
   const { data, error } = await db.rpc('my_appointments');
   if (currentUser !== user || request !== appointmentLoad || activeSection !== 'appointments') return;
-  state.textContent = error ? 'โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง' : '';
+  state.textContent = error ? t('โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง') : '';
   if (error) return;
 
   const now = Date.now();
   const isUpcoming = (row) => !row.cancelled && Date.parse(row.ends_at || row.starts_at) > now;
   const sorted = [...data].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   for (const [target, rows, empty] of [
-    [upcoming, sorted.filter(isUpcoming), 'ยังไม่มีนัดหมายที่กำลังจะมาถึง'],
-    [history, sorted.filter((row) => !isUpcoming(row)).reverse(), 'ยังไม่มีประวัติการจองนัดหมาย'],
+    [upcoming, sorted.filter(isUpcoming), t('ยังไม่มีนัดหมายที่กำลังจะมาถึง')],
+    [history, sorted.filter((row) => !isUpcoming(row)).reverse(), t('ยังไม่มีประวัติการจองนัดหมาย')],
   ]) {
     if (!rows.length) addText(target, 'li', empty);
     for (const row of rows) {
@@ -56,13 +57,13 @@ async function loadAppointments() {
       addText(item, 'strong', row.title);
       const start = new Date(row.starts_at);
       const date = row.ends_at
-        ? dateFormat.formatRange(start, new Date(row.ends_at))
-        : dateFormat.format(start);
+        ? dateFormat().formatRange(start, new Date(row.ends_at))
+        : dateFormat().format(start);
       addText(item, 'p', date);
       const mode = { onsite: 'Onsite', online: 'Online' }[row.attendance_mode];
       if (mode || row.location) addText(item, 'p', mode || row.location);
-      if (row.cancelled) addText(item, 'p', 'ยกเลิกแล้ว');
-      else if (target === upcoming && start.getTime() <= now) addText(item, 'p', 'กำลังเรียน');
+      if (row.cancelled) addText(item, 'p', t('ยกเลิกแล้ว'));
+      else if (target === upcoming && start.getTime() <= now) addText(item, 'p', t('กำลังเรียน'));
     }
   }
 }
@@ -100,10 +101,10 @@ async function selectSection(section) {
   const target = byId('paper-links');
   const state = byId('paper-status');
   target.replaceChildren();
-  state.textContent = 'กำลังโหลดข้อสอบเก่า…';
+  state.textContent = t('กำลังโหลดข้อสอบเก่า…');
   const { data, error } = await db.rpc('checkpoint_past_papers');
   if (currentUser !== user || activeSection !== 'papers') return;
-  state.textContent = error ? 'โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่' : data.length ? '' : 'ยังไม่มีข้อสอบเผยแพร่';
+  state.textContent = error ? t('โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่') : data.length ? '' : t('ยังไม่มีข้อสอบเผยแพร่');
   if (error) return;
   let group = '';
   let sectionList = target;
@@ -136,25 +137,57 @@ function showStudentAccess(access) {
   const expiry = byId('access-expiry');
   expiry.replaceChildren();
   const permissions = [
-    ['จองนัดและแบบฝึกแก้ข้อผิด', access.booking, access.booking_end],
-    ['ข้อสอบเก่า', access.papers, access.website_end],
+    [t('จองนัดและแบบฝึกแก้ข้อผิด'), access.booking, access.booking_end],
+    [t('ข้อสอบเก่า'), access.papers, access.website_end],
   ];
   for (const [label, active, end] of permissions) {
     if (expiry.hasChildNodes()) expiry.append(document.createElement('br'));
     const status = end
-      ? (active ? 'ใช้ได้ถึง ' : 'หมดอายุแล้วเมื่อ ') + end.split('-').reverse().join('/')
-      : 'ไม่มีสิทธิ์';
+      ? (active ? t('ใช้ได้ถึง ') : t('หมดอายุแล้วเมื่อ ')) + end.split('-').reverse().join('/')
+      : t('ไม่มีสิทธิ์');
     addText(expiry, 'span', label + ' · ' + status);
   }
   expiry.hidden = false;
   exams.setPracticeCount(access.booking ? access.pending_practice : 0);
 }
 
+const languagePicker = byId('student-language');
+let preference = 'th';
+try { preference = localStorage.getItem('checkpoint-language') || 'th'; } catch {}
+const labels = [...document.querySelectorAll('[data-student-label]')].map(element => {
+  const node = element.firstChild;
+  return { node, original: node.nodeValue };
+});
+const accessibleLabels = [...document.querySelectorAll('[data-en-label]')].map(element => ({
+  element, original: element.getAttribute('aria-label'),
+}));
+function applyLanguage(student) {
+  const lang = student && preference === 'en' ? 'en' : 'th';
+  setLanguage(lang);
+  languagePicker.parentElement.hidden = !student;
+  languagePicker.value = lang;
+  for (const { node, original } of labels) node.nodeValue = t(original.trim()) + (original.endsWith(' ') ? ' ' : '');
+  for (const { element, original } of accessibleLabels)
+    element.setAttribute('aria-label', lang === 'en' ? element.dataset.enLabel : original);
+}
+languagePicker.addEventListener('change', () => {
+  if (currentUser?.role !== 'student') return;
+  preference = languagePicker.value;
+  try { localStorage.setItem('checkpoint-language', preference); } catch {}
+  applyLanguage(true);
+  byId('booking-label').textContent = t('นัดจอง');
+  byId('show-bookings').title = currentUser.booking ? '' : t('บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า');
+  showStudentAccess(currentUser);
+  if (currentUser.booking) calendar.refresh();
+  selectSection(activeSection);
+});
+
 let viewVersion = 0;
 async function showSession(authUser) {
   const version = ++viewVersion;
   signedInUser = authUser || null;
   const userId = authUser?.id;
+  applyLanguage(false);
   currentUser = null;
   calendar.showFor(null);
   exams.setUser(null);
@@ -198,14 +231,15 @@ async function showSession(authUser) {
   }
   const admin = data.role === 'admin';
   currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  applyLanguage(!admin);
   exams.setUser(currentUser);
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'CheckPoint';
   byId('identity').textContent = data.display_name;
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');
-  byId('booking-label').textContent = admin ? 'จองนัด' : 'นัดจอง';
+  byId('booking-label').textContent = admin ? t('จองนัด') : t('นัดจอง');
   bookingTab.disabled = !rights.booking;
-  bookingTab.title = rights.booking ? '' : 'บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า';
+  bookingTab.title = rights.booking ? '' : t('บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า');
   byId('show-calendar').disabled = !rights.booking;
   if (!admin) showStudentAccess(rights);
   byId('show-appointments').hidden = !currentUser.appointments;

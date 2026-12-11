@@ -14,7 +14,7 @@
 <body>
   <header class="bar">
     <div class="wordmark"><span class="brand-icon" aria-hidden="true"></span><strong class="wordmark-app">Check Point</strong><strong class="wordmark-login">SAT Checkpoint ติวโจทย์โคตรสำคัญ</strong></div>
-    <button id="logout" class="secondary" hidden>ออกจากระบบ</button>
+    <button id="logout" class="secondary" hidden data-student-label>ออกจากระบบ</button>
   </header>
   <main>
     <p id="notice" role="status" aria-live="polite"></p>
@@ -52,40 +52,41 @@
       </form>
     </section>
     <section id="dashboard" hidden>
+      <label hidden style="float:inline-end;width:auto"><select id="student-language" aria-label="ภาษา / Language"><option value="th" lang="th">TH · ไทย</option><option value="en" lang="en">EN · English</option></select></label>
       <h1 id="title"></h1>
       <p id="identity" class="muted"></p>
       <p id="access-expiry" class="muted access-expiry" hidden></p>
-      <nav class="checkpoint-tabs" aria-label="เมนูการเรียน">
+      <nav class="checkpoint-tabs" aria-label="เมนูการเรียน" data-en-label="Student menu">
         <button id="show-bookings" type="button" aria-controls="calendar student-appointments exam-practice" aria-pressed="true"><span id="booking-label">จองนัด</span> <span id="booking-badge" class="practice-badge" hidden></span></button>
-        <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false">ข้อสอบเก่า</button>
+        <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false" data-student-label>ข้อสอบเก่า</button>
         <button id="show-exams" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ</button>
         <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>Operation วันนี้</button>
         <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลสอบรวม</button>
       </nav>
-      <nav id="booking-subnav" class="checkpoint-tabs booking-subnav" aria-label="เมนูนัดจอง" hidden>
-        <button id="show-calendar" type="button" aria-controls="calendar" aria-pressed="true">ปฏิทิน</button>
-        <button id="show-appointments" type="button" aria-controls="student-appointments" aria-pressed="false" hidden>นัดหมาย</button>
-        <button id="show-practice" type="button" aria-controls="exam-practice" aria-pressed="false" hidden>แบบฝึกแก้ข้อผิด <span id="practice-badge" class="practice-badge" hidden></span></button>
+      <nav id="booking-subnav" class="checkpoint-tabs booking-subnav" aria-label="เมนูนัดจอง" data-en-label="Booking menu" hidden>
+        <button id="show-calendar" type="button" aria-controls="calendar" aria-pressed="true" data-student-label>ปฏิทิน</button>
+        <button id="show-appointments" type="button" aria-controls="student-appointments" aria-pressed="false" hidden data-student-label>นัดหมาย</button>
+        <button id="show-practice" type="button" aria-controls="exam-practice" aria-pressed="false" hidden data-student-label>แบบฝึกแก้ข้อผิด <span id="practice-badge" class="practice-badge" hidden></span></button>
       </nav>
       <section id="calendar" class="card">
         <div class="calendar-heading">
           <div>
-            <h2>ปฏิทิน</h2>
-            <p class="muted">เวลาไทย</p>
+            <h2 data-student-label>ปฏิทิน</h2>
+            <p class="muted" data-student-label>เวลาไทย</p>
           </div>
-          <div class="actions" aria-label="เลื่อนเดือน">
-            <button id="calendar-prev" type="button" class="secondary" aria-label="เดือนก่อนหน้า">←</button>
-            <button id="calendar-today" type="button" class="secondary">เดือนนี้</button>
-            <button id="calendar-next" type="button" class="secondary" aria-label="เดือนถัดไป">→</button>
+          <div class="actions" aria-label="เลื่อนเดือน" data-en-label="Change month">
+            <button id="calendar-prev" type="button" class="secondary" aria-label="เดือนก่อนหน้า" data-en-label="Previous month">←</button>
+            <button id="calendar-today" type="button" class="secondary" data-student-label>เดือนนี้</button>
+            <button id="calendar-next" type="button" class="secondary" aria-label="เดือนถัดไป" data-en-label="Next month">→</button>
           </div>
         </div>
         <h3 id="calendar-month" aria-live="polite"></h3>
         <p id="calendar-status" role="status"></p>
         <div class="calendar-weekdays" aria-hidden="true">
-          <span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span>
+          <span data-student-label>จ.</span><span data-student-label>อ.</span><span data-student-label>พ.</span><span data-student-label>พฤ.</span><span data-student-label>ศ.</span>
         </div>
         <div id="calendar-days"></div>
-        <section id="calendar-day-details" aria-label="รอบจองของวันที่เลือก"></section>
+        <section id="calendar-day-details" aria-label="รอบจองของวันที่เลือก" data-en-label="Sessions on selected date"></section>
         <details id="calendar-editor" hidden>
           <summary id="calendar-editor-title">เปิดรอบจอง</summary>
           <form id="calendar-form">
@@ -106,18 +107,18 @@
       </section>
       <section id="student-appointments" class="card" hidden>
         <p id="appointment-status" role="status"></p>
-        <h2>นัดหมายที่กำลังจะมาถึง</h2>
+        <h2 data-student-label>นัดหมายที่กำลังจะมาถึง</h2>
         <ul id="upcoming-appointments" class="appointment-list"></ul>
-        <h2>ประวัติการจองนัดหมาย</h2>
+        <h2 data-student-label>ประวัติการจองนัดหมาย</h2>
         <ul id="appointment-history" class="appointment-list"></ul>
       </section>
       <section id="exam-practice" class="card" hidden>
-        <h2>แบบฝึกแก้ข้อผิด</h2>
+        <h2 data-student-label>แบบฝึกแก้ข้อผิด</h2>
         <p id="practice-status" role="status"></p>
         <div id="practice-list"></div>
       </section>
       <section id="past-papers" class="card" hidden>
-        <h2>ข้อสอบเก่า</h2>
+        <h2 data-student-label>ข้อสอบเก่า</h2>
         <p id="paper-status" class="muted" role="status"></p>
         <div id="paper-links"></div>
       </section>
@@ -171,12 +172,12 @@
   </main>
   <dialog id="exam-dialog" aria-labelledby="exam-dialog-title">
     <div class="exam-dialog-header">
-      <h2 id="exam-dialog-title">ข้อสอบ</h2>
-      <form method="dialog"><button class="secondary">ปิด</button></form>
+      <h2 id="exam-dialog-title" data-student-label>ข้อสอบ</h2>
+      <form method="dialog"><button class="secondary" data-student-label>ปิด</button></form>
     </div>
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=52"></script>
+  <script type="module" src="app.js?v=53"></script>
 </body>
 </html>

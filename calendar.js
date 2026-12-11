@@ -1,8 +1,9 @@
+import { t, dateFormatter } from './student-language.js';
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
-const monthLabel = new Intl.DateTimeFormat('th-TH-u-ca-gregory', { timeZone: 'UTC', month: 'long', year: 'numeric' });
-const dayLabel = new Intl.DateTimeFormat('th-TH', { timeZone: 'UTC', weekday: 'long' });
+const monthLabel = dateFormatter({ timeZone: 'UTC', month: 'long', year: 'numeric' });
+const dayLabel = dateFormatter({ timeZone: 'UTC', weekday: 'long' });
 const byId = (id) => document.getElementById(id);
 const modeLabels = { onsite: 'Onsite', online: 'Online' };
 
@@ -88,33 +89,33 @@ export function createCalendar(db, openExam) {
     const { data, error } = await db.rpc('book_calendar_slot', { p_slot_id: slot.id, p_mode: mode });
     if (owner !== user) return;
     const message = {
-      booked: 'จองที่นั่งสำเร็จ',
-      already_booked: 'คุณจองรอบเรียนในวันนี้แล้ว',
-      full: 'ที่นั่งของวันนี้เต็มแล้ว',
-      closed: 'รอบนี้ปิดรับจองแล้ว',
-      not_eligible: 'บัญชีนี้ยังไม่มีสิทธิ์จอง',
-      mode_required: 'กรุณาเลือกรูปแบบการเรียนก่อนจอง',
+      booked: t('จองที่นั่งสำเร็จ'),
+      already_booked: t('คุณจองรอบเรียนในวันนี้แล้ว'),
+      full: t('ที่นั่งของวันนี้เต็มแล้ว'),
+      closed: t('รอบนี้ปิดรับจองแล้ว'),
+      not_eligible: t('บัญชีนี้ยังไม่มีสิทธิ์จอง'),
+      mode_required: t('กรุณาเลือกรูปแบบการเรียนก่อนจอง'),
     };
     await load();
     if (owner === user) status.textContent = error
-      ? 'จองไม่สำเร็จ กรุณาตรวจสถานะแล้วลองใหม่'
-      : message[data] || 'ตรวจสถานะการจองไม่สำเร็จ';
+      ? t('จองไม่สำเร็จ กรุณาตรวจสถานะแล้วลองใหม่')
+      : message[data] || t('ตรวจสถานะการจองไม่สำเร็จ');
   }
 
   function cancellationControl(item, slot) {
     const wrapper = add(item, 'div', '');
     wrapper.className = 'calendar-cancellation';
-    const start = add(wrapper, 'button', 'ยกเลิกการจอง');
+    const start = add(wrapper, 'button', t('ยกเลิกการจอง'));
     start.type = 'button';
     start.className = 'secondary';
     const confirmation = add(wrapper, 'div', '');
     confirmation.hidden = true;
-    add(confirmation, 'p', 'ยืนยันยกเลิกการจองรอบนี้ไหม?');
+    add(confirmation, 'p', t('ยืนยันยกเลิกการจองรอบนี้ไหม?'));
     const actions = add(confirmation, 'div', '');
     actions.className = 'actions';
-    const submit = add(actions, 'button', 'ยืนยันยกเลิก');
+    const submit = add(actions, 'button', t('ยืนยันยกเลิก'));
     submit.type = 'button';
-    const keep = add(actions, 'button', 'เก็บการจองไว้');
+    const keep = add(actions, 'button', t('เก็บการจองไว้'));
     keep.type = 'button';
     keep.className = 'secondary';
 
@@ -135,14 +136,14 @@ export function createCalendar(db, openExam) {
       const { data, error } = await db.rpc('cancel_calendar_booking', { p_slot_id: slot.id });
       if (owner !== user) return;
       const messages = {
-        cancelled: 'ยกเลิกการจองแล้ว ที่นั่งคืนเข้าโควตาของวันนี้แล้ว',
-        started: 'รอบเรียนเริ่มแล้ว จึงยกเลิกไม่ได้',
-        not_booked: 'ไม่พบการจองของคุณในรอบนี้',
+        cancelled: t('ยกเลิกการจองแล้ว ที่นั่งคืนเข้าโควตาของวันนี้แล้ว'),
+        started: t('รอบเรียนเริ่มแล้ว จึงยกเลิกไม่ได้'),
+        not_booked: t('ไม่พบการจองของคุณในรอบนี้'),
       };
       await load();
       if (owner === user) status.textContent = error
-        ? 'ยกเลิกไม่สำเร็จ กรุณาตรวจสถานะการจองแล้วลองใหม่'
-        : messages[data] || 'ตรวจสถานะการยกเลิกไม่สำเร็จ';
+        ? t('ยกเลิกไม่สำเร็จ กรุณาตรวจสถานะการจองแล้วลองใหม่')
+        : messages[data] || t('ตรวจสถานะการยกเลิกไม่สำเร็จ');
     });
   }
 
@@ -151,8 +152,8 @@ export function createCalendar(db, openExam) {
     days.replaceChildren();
     details.replaceChildren();
     if (!user) return;
-    byId('calendar-month').textContent = monthLabel.format(month);
-    status.textContent = 'กำลังโหลดช่วงเวลา…';
+    byId('calendar-month').textContent = monthLabel().format(month);
+    status.textContent = t('กำลังโหลดช่วงเวลา…');
     const monthEnd = firstOfMonth(month, 1);
     const requests = [];
     for (let start = month; start < monthEnd; start += 7 * DAY) {
@@ -168,7 +169,7 @@ export function createCalendar(db, openExam) {
     const [results, owners] = await Promise.all([Promise.all(requests), ownersRequest]);
     if (version !== request) return;
     if (results.some(result => result.error)) {
-      status.textContent = 'โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่';
+      status.textContent = t('โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่');
       return;
     }
     status.textContent = owners?.error ? 'โหลดผู้รับผิดชอบไม่สำเร็จ' : '';
@@ -195,7 +196,7 @@ export function createCalendar(db, openExam) {
       const slots = slotsByDay.get(date);
       cell.type = 'button';
       const titles = slots ? [...new Set(slots.map(slot => slot.lesson_title))] : [];
-      cell.setAttribute('aria-label', dayLabel.format(date) + ' ' + dateText(iso)
+      cell.setAttribute('aria-label', dayLabel().format(date) + ' ' + dateText(iso)
         + (titles.length ? ' ' + titles.join(', ') : ''));
       cell.setAttribute('aria-pressed', String(date === selectedDay));
       if (date === today) cell.setAttribute('aria-current', 'date');
@@ -222,9 +223,9 @@ export function createCalendar(db, openExam) {
     const date = selectedDay;
     const dateKey = new Date(date).toISOString().slice(0, 10);
     details.replaceChildren();
-    const heading = add(details, 'h4', dayLabel.format(date) + ' ' + dateText(dateKey));
+    const heading = add(details, 'h4', dayLabel().format(date) + ' ' + dateText(dateKey));
     const slots = slotsByDay.get(date) || [];
-    if (!slots.length) add(details, 'p', 'ไม่มีรอบจองในวันนี้').className = 'muted';
+    if (!slots.length) add(details, 'p', t('ไม่มีรอบจองในวันนี้')).className = 'muted';
     const summary = slots[0];
     if (summary) {
       if (user.role === 'admin') {
@@ -252,7 +253,7 @@ export function createCalendar(db, openExam) {
       lesson.className = 'calendar-lesson';
       add(lesson, 'strong', slot.lesson_title);
       add(lesson, 'span', starts.slice(11) + '–' + endLabel).className = 'calendar-time';
-      if (slot === summary) add(item, 'p', summary.day_count + '/20 จองแล้ว').className = 'calendar-quota';
+      if (slot === summary) add(item, 'p', summary.day_count + t('/20 จองแล้ว')).className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
       if (user.role === 'admin') {
         if (slot.ownersLoaded) {
@@ -283,27 +284,27 @@ export function createCalendar(db, openExam) {
         control.addEventListener('click', () => edit(slot));
       } else if (slot.booked_by_me) {
         const mode = modeLabels[slot.my_mode];
-        add(item, 'p', 'คุณจองรอบนี้แล้ว' + (mode ? ' · ' + mode : '')).className = 'calendar-quota';
+        add(item, 'p', t('คุณจองรอบนี้แล้ว') + (mode ? ' · ' + mode : '')).className = 'calendar-quota';
         if (Date.parse(slot.starts_at) > Date.now()) cancellationControl(item, slot);
       } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < 20) {
         const bookingForm = add(item, 'form', '');
         bookingForm.className = 'booking-mode-form';
-        const label = add(bookingForm, 'label', 'รูปแบบการเรียน');
+        const label = add(bookingForm, 'label', t('รูปแบบการเรียน'));
         const mode = add(label, 'select', '');
         mode.required = true;
-        mode.add(new Option('เลือก Onsite หรือ Online', ''));
+        mode.add(new Option(t('เลือก Onsite หรือ Online'), ''));
         for (const [value, text] of Object.entries(modeLabels)) mode.add(new Option(text, value));
-        const control = add(bookingForm, 'button', 'จองที่นั่ง');
+        const control = add(bookingForm, 'button', t('จองที่นั่ง'));
         control.type = 'submit';
         bookingForm.addEventListener('submit', (event) => {
           event.preventDefault();
           book(slot, mode.value, control);
         });
       } else if (slot.day_booked_by_me) {
-        add(item, 'p', 'คุณจองอีกช่วงของวันนี้แล้ว');
+        add(item, 'p', t('คุณจองอีกช่วงของวันนี้แล้ว'));
       }
       if (user.role === 'admin' || slot.booked_by_me) {
-        const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : 'ข้อสอบ');
+        const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : t('ข้อสอบ'));
         exam.type = 'button';
         exam.className = 'secondary calendar-exam';
         exam.addEventListener('click', () => openExam(slot));
@@ -373,6 +374,7 @@ export function createCalendar(db, openExam) {
   });
 
   return {
+    refresh() { return goTo(selectedDay); },
     showFor(profile) {
       user = profile;
       editor.hidden = profile?.role !== 'admin';

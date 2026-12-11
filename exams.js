@@ -1,8 +1,9 @@
+import { t, dateFormatter } from './student-language.js';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
 const byId = id => document.getElementById(id);
 const labels = ['A', 'B', 'C', 'D'];
-const thaiTime = new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
+const thaiTime = dateFormatter({
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok',
 });
 
@@ -56,13 +57,13 @@ export function createExams(db) {
   function updateQuestions() {
     authorIndex = Math.min(authorIndex, Math.max(0, draft.length - 1));
     draft.forEach((q, i) => {
-      q.legend.textContent = 'ข้อ ' + (i + 1);
+      q.legend.textContent = t('ข้อ ') + (i + 1);
       q.remove.disabled = draft.length === 1;
       q.row.hidden = i !== authorIndex;
     });
     previousQuestion.disabled = authorIndex === 0;
     nextQuestion.disabled = authorIndex >= draft.length - 1 && (Boolean(selectedExam) || draft.length >= 50);
-    questionCount.textContent = 'ข้อ ' + (authorIndex + 1) + ' จาก ' + draft.length;
+    questionCount.textContent = t('ข้อ ') + (authorIndex + 1) + t(' จาก ') + draft.length;
     draft[authorIndex]?.updatePreview();
   }
 
@@ -175,19 +176,19 @@ export function createExams(db) {
 
   function showQuestion(parent, question, index, count, answer, onAnswer, preview = null) {
     const fieldset = add(parent, 'fieldset');
-    const legend = add(fieldset, 'legend', 'ข้อ ' + (index + 1) + ' จาก ' + count);
+    const legend = add(fieldset, 'legend', t('ข้อ ') + (index + 1) + t(' จาก ') + count);
     legend.tabIndex = -1;
     const prompt = add(fieldset, 'div');
     prompt.className = 'exam-question-text';
     if (preview && !question.prompt) add(prompt, 'p', 'ยังไม่ได้พิมพ์โจทย์').className = 'muted';
     else renderExamContent(prompt, question.prompt, db, preview?.images);
     if (question.kind === 'grid') {
-      const input = control(fieldset, 'คำตอบ Grid-in', 'input', 6);
+      const input = control(fieldset, t('คำตอบ Grid-in'), 'input', 6);
       input.required = false;
       input.value = answer ?? '';
       input.disabled = Boolean(preview);
       if (preview?.key) add(fieldset, 'p', 'เฉลย ' + preview.key).className = 'exam-preview-key';
-      add(fieldset, 'small', 'กรอกได้ 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ สำหรับทศนิยมซ้ำให้กรอกเต็มช่อง โดยปัดหรือตัดที่หลักสุดท้าย');
+      add(fieldset, 'small', t('กรอกได้ 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ สำหรับทศนิยมซ้ำให้กรอกเต็มช่อง โดยปัดหรือตัดที่หลักสุดท้าย'));
       input.addEventListener('input', () => onAnswer(input.value.trim() || null));
       return;
     }
@@ -249,7 +250,7 @@ export function createExams(db) {
     const eligible = sets.filter(set => set.id !== source.id &&
       set.question_count >= source.question_count && !attached.has(set.id));
     add(form, 'small', 'ชุดที่ผูกกับรอบในปฏิทินจะเลือกได้เมื่อถอดออกจากทุกรอบ');
-    for (const set of eligible) select.add(new Option(set.title + ' · ' + set.question_count + ' ข้อ', set.id));
+    for (const set of eligible) select.add(new Option(set.title + ' · ' + set.question_count + t(' ข้อ'), set.id));
     const defaultCopy = eligible.filter(set => set.title === 'สำเนา ' + source.title);
     select.value = link?.practice_id || (defaultCopy.length === 1 ? defaultCopy[0].id : '');
     if (!select.value) select.value = '';
@@ -281,7 +282,7 @@ export function createExams(db) {
     }
     const save = add(actions, 'button', 'บันทึกการผูก');
     save.type = 'submit';
-    const cancel = add(actions, 'button', 'ปิด');
+    const cancel = add(actions, 'button', t('ปิด'));
     cancel.type = 'button';
     cancel.className = 'secondary';
     cancel.addEventListener('click', () => picker.close());
@@ -293,9 +294,9 @@ export function createExams(db) {
       save.disabled = !target;
       if (!target) return;
       for (let i = 1; i <= source.question_count; i++) {
-        const label = add(pairs, 'label', 'ข้อ ' + i + ' → ข้อในชุดฝึก');
+        const label = add(pairs, 'label', t('ข้อ ') + i + ' → ข้อในชุดฝึก');
         const choice = add(label, 'select');
-        for (let n = 1; n <= target.question_count; n++) choice.add(new Option('ข้อ ' + n, String(n)));
+        for (let n = 1; n <= target.question_count; n++) choice.add(new Option(t('ข้อ ') + n, String(n)));
         choice.value = String(target.id === link?.practice_id ? link.question_map[i - 1] : i);
       }
     }
@@ -367,7 +368,7 @@ export function createExams(db) {
       const row = add(parent, 'div');
       row.className = 'exam-set-row';
       add(row, 'span', exam.title + ' · ' + exam.question_count + ' ข้อ · ' +
-        (exam.duration_minutes ? exam.duration_minutes + ' นาที ' : 'ยังไม่ได้กำหนดเวลา '));
+        (exam.duration_minutes ? exam.duration_minutes + t(' นาที ') : 'ยังไม่ได้กำหนดเวลา '));
       for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
         if (linked && isCopy) continue;
         const button = add(row, 'button', label);
@@ -544,63 +545,63 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
   resetDraft();
 
   function formatTime(ms) {
-    if (ms == null) return 'ไม่มีข้อมูลเวลา';
+    if (ms == null) return t('ไม่มีข้อมูลเวลา');
     const seconds = Math.floor(ms / 1000);
-    return Math.floor(seconds / 60) + ' นาที ' + String(seconds % 60).padStart(2, '0') + ' วินาที';
+    return Math.floor(seconds / 60) + t(' นาที ') + String(seconds % 60).padStart(2, '0') + t(' วินาที');
   }
 
   async function showTiming(slot, request, admin = false) {
     const summary = add(body, 'section');
     summary.className = 'exam-timing';
-    add(summary, 'h3', 'สรุปเวลาทำข้อสอบ');
-    const note = add(summary, 'p', 'กำลังโหลด…');
+    add(summary, 'h3', t('สรุปเวลาทำข้อสอบ'));
+    const note = add(summary, 'p', t('กำลังโหลด…'));
     const { data, error } = await db.rpc('slot_exam_timing', { p_slot_id: slot.id });
     if (request !== dialogRequest) return;
     if (error || !data) {
-      note.textContent = 'โหลดสถิติเวลาไม่สำเร็จ';
+      note.textContent = t('โหลดสถิติเวลาไม่สำเร็จ');
       return;
     }
-    note.textContent = data.average_ms ? '' : 'ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ';
+    note.textContent = data.average_ms ? '' : t('ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ');
     if (!note.textContent) note.remove();
     const table = add(summary, 'table');
     const header = add(add(table, 'thead'), 'tr');
-    const columns = ['ข้อ'];
-    if (!admin) columns.push('เวลาที่คุณใช้');
-    columns.push('เฉลี่ยของคนที่ตอบถูก');
+    const columns = [t('ข้อ')];
+    if (!admin) columns.push(t('เวลาที่คุณใช้'));
+    columns.push(t('เฉลี่ยของคนที่ตอบถูก'));
     for (const column of columns) add(header, 'th', column).scope = 'col';
     const rows = add(table, 'tbody');
     for (let i = 0; i < data.count; i++) {
       const row = add(rows, 'tr');
       add(row, 'th', String(i + 1)).scope = 'row';
       if (!admin) add(row, 'td', formatTime(data.own_ms?.[i]));
-      add(row, 'td', data.average_ms ? formatTime(data.average_ms[i]) : 'รอปิดรับคำตอบ');
+      add(row, 'td', data.average_ms ? formatTime(data.average_ms[i]) : t('รอปิดรับคำตอบ'));
     }
   }
 
   function showStudent(slot, data, request) {
     const messages = {
-      early: 'ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน',
-      none: 'รอบนี้ยังไม่มีชุดข้อสอบ',
-      closed: 'ปิดรับคำตอบแล้ว',
-      expired: 'หมดเวลาทำข้อสอบแล้ว',
-      removed: 'ข้อสอบสิ้นสุดแล้ว เนื่องจากแอดมินลบชุดข้อสอบ',
-      submitted: 'ส่งคำตอบแล้ว',
-      denied: 'บัญชีนี้ไม่มีสิทธิ์เปิดข้อสอบของรอบนี้',
+      early: t('ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน'),
+      none: t('รอบนี้ยังไม่มีชุดข้อสอบ'),
+      closed: t('ปิดรับคำตอบแล้ว'),
+      expired: t('หมดเวลาทำข้อสอบแล้ว'),
+      removed: t('ข้อสอบสิ้นสุดแล้ว เนื่องจากแอดมินลบชุดข้อสอบ'),
+      submitted: t('ส่งคำตอบแล้ว'),
+      denied: t('บัญชีนี้ไม่มีสิทธิ์เปิดข้อสอบของรอบนี้'),
     };
     if (data.title && data.status !== 'open') add(body, 'h3', data.title);
-    if (data.opens_at && data.status !== 'open') add(body, 'p', 'เปิด ' + thaiTime.format(new Date(data.opens_at)) +
-      ' · ปิด ' + thaiTime.format(new Date(data.closes_at)) + ' เวลาไทย');
+    if (data.opens_at && data.status !== 'open') add(body, 'p', t('เปิด ') + thaiTime().format(new Date(data.opens_at)) +
+      t(' · ปิด ') + thaiTime().format(new Date(data.closes_at)) + t(' เวลาไทย'));
     if (data.status === 'ready') {
-      status.textContent = 'มีเวลาทำข้อสอบ ' + data.duration_minutes + ' นาที';
-      add(body, 'p', 'เมื่อเริ่มแล้ว เวลาจะเดินต่อแม้ปิดหน้าข้อสอบหรือรีเฟรช');
-      const start = add(body, 'button', 'เริ่มทำข้อสอบ');
+      status.textContent = t('มีเวลาทำข้อสอบ ') + data.duration_minutes + t(' นาที');
+      add(body, 'p', t('เมื่อเริ่มแล้ว เวลาจะเดินต่อแม้ปิดหน้าข้อสอบหรือรีเฟรช'));
+      const start = add(body, 'button', t('เริ่มทำข้อสอบ'));
       start.type = 'button';
       start.addEventListener('click', async () => {
         start.disabled = true;
         const result = await db.rpc('start_slot_exam', { p_slot_id: slot.id });
         if (request !== dialogRequest) return;
         if (result.error || !result.data || result.data.status === 'ready') {
-          status.textContent = 'เริ่มทำข้อสอบไม่สำเร็จ กรุณาลองใหม่';
+          status.textContent = t('เริ่มทำข้อสอบไม่สำเร็จ กรุณาลองใหม่');
           start.disabled = false;
           return;
         }
@@ -611,7 +612,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       return;
     }
     if (data.status !== 'open') {
-      status.textContent = messages[data.status] || 'เปิดข้อสอบไม่สำเร็จ';
+      status.textContent = messages[data.status] || t('เปิดข้อสอบไม่สำเร็จ');
       if (data.status === 'submitted') void showTiming(slot, request);
       return;
     }
@@ -639,12 +640,12 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     const toolbar = add(form, 'div');
         toolbar.className = 'exam-attempt-header';
     const overview = add(toolbar, 'div');
-    add(overview, 'h3', data.title || 'ข้อสอบ');
+    add(overview, 'h3', data.title || t('ข้อสอบ'));
     const progressLabel = add(overview, 'p');
     const progress = add(overview, 'progress');
     progress.max = count;
     progress.value = 0;
-    progress.setAttribute('aria-label', 'จำนวนข้อที่ตอบแล้ว');
+    progress.setAttribute('aria-label', t('จำนวนข้อที่ตอบแล้ว'));
     const desmos = add(toolbar, 'a', 'Desmos ↗');
 desmos.href = 'https://www.desmos.com/calculator';
     desmos.target = '_blank';
@@ -653,7 +654,7 @@ desmos.href = 'https://www.desmos.com/calculator';
     page.className = 'exam-active-question';
     const nav = add(form, 'nav');
     nav.className = 'exam-question-nav';
-    nav.setAttribute('aria-label', 'เลือกข้อสอบ');
+    nav.setAttribute('aria-label', t('เลือกข้อสอบ'));
     const footer = add(form, 'div');
     footer.className = 'exam-attempt-footer';
 
@@ -688,11 +689,11 @@ desmos.href = 'https://www.desmos.com/calculator';
     function updateNav() {
       const completed = answers.filter(answer => answer !== null).length;
       progress.value = completed;
-      progressLabel.textContent = 'ตอบแล้ว ' + completed + ' / ' + count + ' ข้อ';
+      progressLabel.textContent = t('ตอบแล้ว ') + completed + ' / ' + count + t(' ข้อ');
       nav.replaceChildren();
       answers.forEach((answer, i) => {
         const button = navButton(nav, String(i + 1), i);
-        button.setAttribute('aria-label', 'ข้อ ' + (i + 1) + (answer === null ? ' ยังไม่ตอบ' : ' ตอบแล้ว'));
+        button.setAttribute('aria-label', t('ข้อ ') + (i + 1) + (answer === null ? t(' ยังไม่ตอบ') : t(' ตอบแล้ว')));
         if (i === index) button.setAttribute('aria-current', 'step');
         if (answer !== null) button.classList.add('answered');
       });
@@ -707,9 +708,9 @@ desmos.href = 'https://www.desmos.com/calculator';
       });
       updateNav();
       footer.replaceChildren();
-      navButton(footer, '← ก่อนหน้า', index - 1);
-      navButton(footer, 'ถัดไป →', index + 1);
-      add(footer, 'button', 'ส่งคำตอบ').type = 'submit';
+      navButton(footer, t('← ก่อนหน้า'), index - 1);
+      navButton(footer, t('ถัดไป →'), index + 1);
+      add(footer, 'button', t('ส่งคำตอบ')).type = 'submit';
     }
 
     function checkpoint() {
@@ -746,7 +747,7 @@ desmos.href = 'https://www.desmos.com/calculator';
       if (examNow() >= closes && !pending) {
         stopAttempt();
         form.remove();
-        status.textContent = 'หมดเวลาส่งคำตอบแล้ว';
+        status.textContent = t('หมดเวลาส่งคำตอบแล้ว');
       }
     }, 1000);
     window.addEventListener('pagehide', checkpoint);
@@ -765,16 +766,16 @@ desmos.href = 'https://www.desmos.com/calculator';
       const missing = answers.indexOf(null);
       if (missing !== -1) {
         go(missing);
-        status.textContent = 'กรุณาตอบให้ครบทุกข้อก่อนส่ง';
+        status.textContent = t('กรุณาตอบให้ครบทุกข้อก่อนส่ง');
         return;
       }
       const invalid = data.questions.findIndex((q, i) => q.kind === 'grid' && !validGridEntry(answers[i]));
       if (invalid !== -1) {
         go(invalid);
-        status.textContent = 'ตรวจคำตอบ Grid-in ให้เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน ใช้ไม่เกิน 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ';
+        status.textContent = t('ตรวจคำตอบ Grid-in ให้เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน ใช้ไม่เกิน 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ');
         return;
       }
-      if (!window.confirm('ส่งคำตอบชุดนี้หรือไม่? เมื่อส่งแล้วจะแก้ไขคำตอบไม่ได้')) return;
+      if (!window.confirm(t('ส่งคำตอบชุดนี้หรือไม่? เมื่อส่งแล้วจะแก้ไขคำตอบไม่ได้'))) return;
       checkpoint();
       pending = true;
       for (const field of form.querySelectorAll('button, input')) field.disabled = true;
@@ -790,13 +791,13 @@ desmos.href = 'https://www.desmos.com/calculator';
         lastTick = performance.now();
         pending = false;
         render();
-        status.textContent = outcome === 'closed' ? 'หมดเวลาส่งคำตอบแล้ว' : 'ส่งคำตอบไม่สำเร็จ กรุณาลองใหม่';
+        status.textContent = outcome === 'closed' ? t('หมดเวลาส่งคำตอบแล้ว') : t('ส่งคำตอบไม่สำเร็จ กรุณาลองใหม่');
         return;
       }
       stopAttempt();
       try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
       form.remove();
-      status.textContent = 'ส่งคำตอบแล้ว';
+      status.textContent = t('ส่งคำตอบแล้ว');
       void showTiming(slot, request);
     });
   }
@@ -814,13 +815,13 @@ desmos.href = 'https://www.desmos.com/calculator';
     for (const record of data.submissions) {
       const detail = add(container, 'details');
       detail.className = 'exam-submission';
-      add(detail, 'summary', record.name + ' · ' + record.score + '/' + data.questions.length + ' คะแนน');
-      if (record.submitted_at) add(detail, 'p', 'ส่ง ' + thaiTime.format(new Date(record.submitted_at)) + ' เวลาไทย');
+      add(detail, 'summary', record.name + ' · ' + record.score + '/' + data.questions.length + t(' คะแนน'));
+      if (record.submitted_at) add(detail, 'p', 'ส่ง ' + thaiTime().format(new Date(record.submitted_at)) + t(' เวลาไทย'));
       const wrapper = add(detail, 'div');
       wrapper.className = 'exam-timing';
       const table = add(wrapper, 'table');
       const header = add(add(table, 'thead'), 'tr');
-      for (const label of ['ข้อ', 'คำตอบที่ส่ง', 'เฉลย', 'ผลตรวจ', 'เวลาที่ใช้']) {
+      for (const label of [t('ข้อ'), 'คำตอบที่ส่ง', 'เฉลย', 'ผลตรวจ', 'เวลาที่ใช้']) {
         add(header, 'th', label).scope = 'col';
       }
       const rows = add(table, 'tbody');
@@ -837,7 +838,7 @@ desmos.href = 'https://www.desmos.com/calculator';
   }
 
   function reportRoundLabel(round) {
-    return thaiTime.format(new Date(round.starts_at)) + ' · ' + round.lesson_title;
+    return thaiTime().format(new Date(round.starts_at)) + ' · ' + round.lesson_title;
   }
 
   function renderReports() {
@@ -897,7 +898,7 @@ desmos.href = 'https://www.desmos.com/calculator';
     const request = ++dialogRequest;
     body.replaceChildren();
     byId('exam-dialog-title').textContent = 'ผลสอบรายรอบ';
-    status.textContent = 'กำลังโหลด…';
+    status.textContent = t('กำลังโหลด…');
     dialog.showModal();
     const { data, error } = await db.rpc('slot_exam', { p_slot_id: round.slot_id });
     if (request !== dialogRequest) return;
@@ -927,7 +928,7 @@ desmos.href = 'https://www.desmos.com/calculator';
   }
 
   function showAdmin(slot, data, sets, request) {
-    add(body, 'p', 'ข้อสอบเปิด ' + thaiTime.format(new Date(data.opens_at)) + ' เวลาไทย');
+    add(body, 'p', 'ข้อสอบเปิด ' + thaiTime().format(new Date(data.opens_at)) + t(' เวลาไทย'));
     const form = add(body, 'form');
     const picker = control(form, 'ชุดข้อสอบของรอบนี้', 'select');
     picker.required = false;
@@ -957,7 +958,7 @@ desmos.href = 'https://www.desmos.com/calculator';
     function describeDuration() {
       const selected = sets.find(exam => exam.id === picker.value);
       duration.textContent = !selected ? '' : selected.duration_minutes
-        ? 'เวลาตามชุดข้อสอบ ' + selected.duration_minutes + ' นาที'
+        ? 'เวลาตามชุดข้อสอบ ' + selected.duration_minutes + t(' นาที')
         : 'ชุดนี้ใช้เวลาได้จนถึงเวลาเริ่มเรียน';
     }
     picker.addEventListener('change', describeDuration);
@@ -994,7 +995,7 @@ desmos.href = 'https://www.desmos.com/calculator';
       const badge = byId(id);
       badge.hidden = !(count > 0);
       badge.textContent = count > 0 ? String(count) : '';
-      badge.setAttribute('aria-label', count + ' งานที่ยังไม่ได้ส่ง');
+      badge.setAttribute('aria-label', count + t(' งานที่ยังไม่ได้ส่ง'));
     }
   }
 
@@ -1004,22 +1005,22 @@ desmos.href = 'https://www.desmos.com/calculator';
     const list = byId('practice-list');
     const notice = byId('practice-status');
     list.replaceChildren();
-    notice.textContent = 'กำลังโหลดแบบฝึก…';
+    notice.textContent = t('กำลังโหลดแบบฝึก…');
     const { data, error } = await db.rpc('my_exam_practice');
     if (request !== practiceVersion) return;
-    notice.textContent = error ? 'โหลดแบบฝึกไม่สำเร็จ กรุณาเปิดแท็บอีกครั้ง'
-      : data.length ? '' : 'ยังไม่มีแบบฝึกที่ได้รับมอบหมาย';
+    notice.textContent = error ? t('โหลดแบบฝึกไม่สำเร็จ กรุณาเปิดแท็บอีกครั้ง')
+      : data.length ? '' : t('ยังไม่มีแบบฝึกที่ได้รับมอบหมาย');
     if (error) return;
     setPracticeCount(data.filter(task => !task.submitted_at).length);
     for (const task of data) {
       const card = add(list, 'article');
       card.className = 'operation-round';
       add(card, 'h3', task.practice_title);
-      add(card, 'p', 'ข้อเดิมที่ฝึกแก้ · ' + task.source_numbers.join(', '));
+      add(card, 'p', t('ข้อเดิมที่ฝึกแก้ · ') + task.source_numbers.join(', '));
       if (task.submitted_at) {
-        add(card, 'p', 'ส่งแล้ว · ' + task.score + '/' + task.source_numbers.length + ' คะแนน');
+        add(card, 'p', t('ส่งแล้ว · ') + task.score + '/' + task.source_numbers.length + t(' คะแนน'));
       } else {
-        const start = add(card, 'button', 'เปิดแบบฝึก');
+        const start = add(card, 'button', t('เปิดแบบฝึก'));
         start.type = 'button';
         start.addEventListener('click', () => openPractice(task));
       }
@@ -1030,7 +1031,7 @@ desmos.href = 'https://www.desmos.com/calculator';
     const request = ++dialogRequest;
     stopAttempt();
     const title = byId('exam-dialog-title');
-    title.textContent = 'แบบฝึกแก้ข้อผิด';
+    title.textContent = t('แบบฝึกแก้ข้อผิด');
     status.textContent = '';
     body.replaceChildren();
     add(body, 'h3', task.practice_title);
@@ -1048,9 +1049,9 @@ desmos.href = 'https://www.desmos.com/calculator';
       page.replaceChildren();
       footer.replaceChildren();
       const count = task.questions.length;
-      add(page, 'p', 'อ้างอิงข้อ ' + task.source_numbers[index] + ' ของชุดเดิม').className = 'muted';
+      add(page, 'p', t('อ้างอิงข้อ ') + task.source_numbers[index] + t(' ของชุดเดิม')).className = 'muted';
       showQuestion(page, task.questions[index], index, count, answers[index], answer => { answers[index] = answer; });
-      for (const [text, next] of [['← ก่อนหน้า', index - 1], ['ถัดไป →', index + 1]]) {
+      for (const [text, next] of [[t('← ก่อนหน้า'), index - 1], [t('ถัดไป →'), index + 1]]) {
         const button = add(footer, 'button', text);
         button.type = 'button';
         button.className = 'secondary';
@@ -1062,7 +1063,7 @@ desmos.href = 'https://www.desmos.com/calculator';
           page.querySelector('legend').focus();
         });
       }
-      add(footer, 'button', 'ส่งแบบฝึก').type = 'submit';
+      add(footer, 'button', t('ส่งแบบฝึก')).type = 'submit';
     }
 
     form.addEventListener('submit', async event => {
@@ -1073,11 +1074,11 @@ desmos.href = 'https://www.desmos.com/calculator';
       if (missing !== -1) {
         index = missing;
         render();
-        status.textContent = 'กรุณาตอบให้ครบและตรวจรูปแบบคำตอบ';
+        status.textContent = t('กรุณาตอบให้ครบและตรวจรูปแบบคำตอบ');
         page.querySelector('legend').focus();
         return;
       }
-      if (!window.confirm('ส่งแบบฝึกชุดนี้หรือไม่?')) return;
+      if (!window.confirm(t('ส่งแบบฝึกชุดนี้หรือไม่?'))) return;
       submitting = true;
       for (const control of form.querySelectorAll('button, input')) control.disabled = true;
       const { data, error } = await db.rpc('submit_exam_practice', { p_slot: task.slot_id, p_answers: answers });
@@ -1085,11 +1086,11 @@ desmos.href = 'https://www.desmos.com/calculator';
       if (error || data !== 'submitted') {
         submitting = false;
         render();
-        status.textContent = 'ส่งแบบฝึกไม่สำเร็จ กรุณาลองใหม่';
+        status.textContent = t('ส่งแบบฝึกไม่สำเร็จ กรุณาลองใหม่');
         return;
       }
       form.remove();
-      status.textContent = 'ส่งแบบฝึกแล้ว';
+      status.textContent = t('ส่งแบบฝึกแล้ว');
       void showPractice();
     });
 
@@ -1100,7 +1101,7 @@ desmos.href = 'https://www.desmos.com/calculator';
 dialog.addEventListener('close', () => {
     stopAttempt();
     dialogRequest++;
-    byId('exam-dialog-title').textContent = 'ข้อสอบ';
+    byId('exam-dialog-title').textContent = t('ข้อสอบ');
     body.replaceChildren();
   });
 
@@ -1133,8 +1134,8 @@ dialog.addEventListener('close', () => {
       const request = ++dialogRequest;
       const admin = user.role === 'admin';
       body.replaceChildren();
-      status.textContent = 'กำลังโหลด…';
-      byId('exam-dialog-title').textContent = admin ? 'ผูกชุดข้อสอบกับรอบ' : 'ข้อสอบ';
+      status.textContent = t('กำลังโหลด…');
+      byId('exam-dialog-title').textContent = admin ? 'ผูกชุดข้อสอบกับรอบ' : t('ข้อสอบ');
       if (!dialog.open) dialog.showModal();
       const [exam, sets] = await Promise.all([
         db.rpc('slot_exam', { p_slot_id: slot.id }),
@@ -1142,7 +1143,7 @@ dialog.addEventListener('close', () => {
       ]);
       if (request !== dialogRequest) return;
       if (exam.error || sets.error) {
-        status.textContent = 'โหลดข้อสอบไม่สำเร็จ กรุณาลองใหม่';
+        status.textContent = t('โหลดข้อสอบไม่สำเร็จ กรุณาลองใหม่');
         return;
       }
       status.textContent = '';
