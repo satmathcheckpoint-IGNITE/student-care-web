@@ -511,7 +511,7 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   overflow: hidden;
   border: 3px solid transparent;
   border-radius: 16px;
-  background: url("december-story-scene.webp") center top / cover no-repeat padding-box,
+  background:
     linear-gradient(#fcf3df,#fffaf0) padding-box, var(--frame-gold) border-box;
   box-shadow: inset 0 0 0 2px #fff8e5, inset 0 0 0 3px #cbb07a, 0 3px 8px #63461b21;
 }
@@ -585,30 +585,37 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 #avatar-dialog .actions { justify-content: flex-end; }
 
 
-.calendar-mobile-scene { display: none; }
+.calendar-artwork { display: none; }
+#calendar:has([data-month="12"]) .calendar-artwork {
+  display: block;
+  position: absolute;
+  inset: 0;
+  container: calendar-art / size;
+  pointer-events: none;
+  --illustration: url("december-desktop.webp");
+  --ends: url("december-desktop-ends.webp");
+  --sides: url("december-desktop-sides.webp");
+}
+.calendar-artwork::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--illustration) center / contain no-repeat,
+              var(--ends) center / 100% 100% no-repeat;
+}
+#calendar:has([data-month="12"]) .calendar-grid-content { position: relative; }
+@media (width > 600px) {
+  @container calendar-art (min-aspect-ratio: 3/2) {
+    .calendar-artwork::before { background-image: var(--illustration), var(--sides); }
+  }
+}
 @media (max-width: 600px) {
-  #calendar:has([data-month="12"]) .calendar-frame {
-    background: linear-gradient(#fcf3df,#fffaf0) padding-box, var(--frame-gold) border-box;
+  #calendar:has([data-month="12"]) .calendar-artwork {
+    --illustration: url("december-mobile.webp");
+    --ends: url("december-mobile-ends.webp");
+    --sides: url("december-mobile-sides.webp");
   }
-  #calendar:has([data-month="12"]) .calendar-mobile-scene {
-    display: block;
-    position: absolute;
-    inset: 0;
-    container: mobile-scene / size;
-    pointer-events: none;
+  @container calendar-art (min-aspect-ratio: 3/4) {
+    .calendar-artwork::before { background-image: var(--illustration), var(--sides); }
   }
-  .calendar-mobile-scene::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    /* Fit the entire illustration, extending only its edge colors into any spare space. */
-    background: url("december-mobile.webp") center / contain no-repeat,
-                url("december-mobile-ends.webp") center / 100% 100% no-repeat;
-  }
-  @container mobile-scene (min-aspect-ratio: 3/4) {
-    .calendar-mobile-scene::before {
-      background-image: url("december-mobile.webp"), url("december-mobile-sides.webp");
-    }
-  }
-  #calendar:has([data-month="12"]) .calendar-grid-content { position: relative; }
 }
