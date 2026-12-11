@@ -258,7 +258,7 @@ export function createCalendar(db, openExam) {
         selectedDay = date;
         cell.setAttribute('aria-pressed', 'true');
         days.querySelector('.calendar-gold-trace')?.remove();
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (byId('calendar').querySelector('.calendar-heading').dataset.month !== '12' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           const trace = add(cell, 'span', '');
           trace.className = 'calendar-gold-trace';
           trace.setAttribute('aria-hidden', 'true');

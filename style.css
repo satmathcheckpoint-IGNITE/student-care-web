@@ -339,7 +339,7 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
   grid-template-columns: minmax(0, 1fr) minmax(8rem, 28%);
   align-items: start;
   gap: .4rem .65rem;
-  margin-top: .4rem;
+  margin-top: 0;
 }
 .exam-prompt-tool-row {
   grid-column: 1 / -1;
@@ -511,37 +511,24 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 }
 
 
-/* Christmas stationery and a separate flight path below the controls. */
-.reindeer-track { display: none; }
+/* December storybook illustration and paper calendar. */
+
 #calendar:has(.calendar-heading[data-month="12"]) {
   background: linear-gradient(125deg, #fffcf5, #fbf4e6);
   border-color: #d9c7a5;
 }
 #calendar .calendar-heading[data-month="12"] {
-  min-height: clamp(10rem, 20vw, 17rem);
-  padding: 2.9rem clamp(1rem, 4vw, 3rem) 1.2rem;
-  background: url("storybook-forest.webp") center bottom / 100% 100% no-repeat, linear-gradient(110deg,#0c322a,#185341 57%,#10372e);
-  border: 3px double #e6cd8b;
-  box-shadow: 0 3px 10px #56401926;
+  min-height: 0; aspect-ratio: 5.25;
+  padding: 1rem 13% 1rem 5%;
+  background: url("december-story-scene.webp") center top / 100% 146% no-repeat, linear-gradient(110deg,#0c322a,#185341 57%,#10372e);
+  border: 0; border-radius: 1rem 1rem 0 0;
+  box-shadow: none;
 }
 .calendar-heading[data-month="12"] .season-art { visibility: hidden; }
 .calendar-heading[data-month="12"] h2 { color: #fff2cb; font-size: clamp(1.65rem, 4vw, 3.4rem); text-shadow: 0 2px 9px #071c15; }
 .calendar-heading[data-month="12"] .calendar-season, .calendar-heading[data-month="12"]::before { display: none; }
 .calendar-heading[data-month="12"] .actions { position: relative; z-index: 1; }
 .calendar-heading[data-month="12"] .actions button { background: #fff7e5; border: 3px double #b89b60; color: #692b29; }
-.calendar-heading[data-month="12"] .reindeer-track {
-  display: block; position: absolute; bottom: 5%; left: 24%; width: 32%; height: 82%; pointer-events: none;
-  pointer-events: none; overflow: hidden;
-}
-.reindeer-herd { position: absolute; bottom: 0; width: 57%; height: 94%; left: 16%; }
-.reindeer-herd svg { display: block; width: 100%; height: 100%; overflow: visible; }
-@media (prefers-reduced-motion: no-preference) {
-  .reindeer-herd { animation: fawn-arrive 6s linear 1; }
-  .fawn-step-a, .fawn-step-b { transform-box: fill-box; transform-origin: 50% 4%; animation: fawn-step 1s ease-in-out 6; }
-  .fawn-step-b { animation-direction: reverse; }
-}
-@keyframes fawn-arrive { from { transform: translateX(78%); } to { transform: translateX(0); } }
-@keyframes fawn-step { 0%,100% { transform: rotate(0); } 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
 #calendar:has([data-month="12"]) #calendar-month { text-align: center; color: #4b341f; font-size: clamp(1.35rem,3.4vw,2.2rem); }
 #calendar:has([data-month="12"]) #calendar-month::before,
 #calendar:has([data-month="12"]) #calendar-month::after { content: "─ ❧ ─" / ""; padding: 0 .55em; color: #a58748; font-size: .6em; vertical-align: middle; }
@@ -557,9 +544,8 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 #dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-pressed="true"] { color: white; background: linear-gradient(125deg,#651321,#9d2730,#69151e); box-shadow: inset 0 0 0 3px #741f27,inset 0 0 0 4px #cfb274; }
 #calendar:has([data-month="12"]) #calendar-day-details { background: #fff7e7; border: 3px double #ccb98e; }
 @media (max-width:600px) {
-  #calendar .calendar-heading[data-month="12"] { background-size: auto 100%; background-position: center bottom; min-height: 12rem; align-content: space-between; padding-top: 2.5rem; }
+  #calendar .calendar-heading[data-month="12"] { aspect-ratio: auto; padding: 3.1rem .75rem .45rem; min-height: 8.7rem; background-size: 100% 146%; align-items: flex-end; }
   .calendar-heading[data-month="12"] .season-art { display: none; }
-  .calendar-heading[data-month="12"] .reindeer-track { left: 46%; bottom: 28%; width: 41%; height: 57%; }
 }
 
 /* Gilded frame around the December date grid. */
@@ -567,7 +553,7 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   --frame-gold: linear-gradient(126deg,#855a22,#edcf88 14%,#a17130 28%,#fff0bf 44%,#b38641 58%,#f1d593 77%,#93672b);
   position: relative;
   margin-top: .4rem;
-  padding: clamp(.65rem, 3vw, 2.3rem);
+  padding: clamp(.65rem, 4vw, 3.5rem) clamp(.65rem, 6vw, 5.2rem) clamp(.7rem, 3vw, 2rem);
   border: 3px solid transparent;
   border-radius: 16px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23745125' opacity='.065' filter='url(%23grain)' d='M0 0h160v160H0z'/%3E%3C/svg%3E") padding-box, linear-gradient(150deg,#fffaf0,#fcf3df 65%,#fffaf0) padding-box, var(--frame-gold) border-box;
@@ -584,9 +570,9 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 .frame-corner.bl { bottom: 4px; left: 4px; transform: rotate(270deg); }
 #calendar:has([data-month="12"]) .calendar-frame #calendar-month { margin: .1rem 0 .75rem; }
 #dashboard #calendar:has([data-month="12"]) .calendar-cell {
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   background: linear-gradient(135deg,#fffdf7,#fbf0db) padding-box,var(--frame-gold) border-box;
-  box-shadow: inset 0 0 0 2px #fff9eb,inset 0 0 0 3px #d8c395,0 2px 4px #75511d26;
+  box-shadow: none;
 }
 #dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-pressed="true"] {
   background: linear-gradient(125deg,#671322,#9b2832,#6e1722) padding-box,var(--frame-gold) border-box;
@@ -616,25 +602,13 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   .calendar-gold-trace { visibility: hidden; }
 }
 
-.calendar-bells { display: none; }
-.calendar-heading[data-month="12"] .calendar-bells {
-  display: block;
-  position: absolute;
-  top: 0;
-  right: clamp(.25rem, 1.2vw, .85rem);
-  width: clamp(3.1rem, 6.2vw, 5.2rem);
-  aspect-ratio: 100 / 88;
-  background: url("calendar-gold-bells.svg") center / contain no-repeat;
-  transform-origin: 51% 0;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .calendar-heading[data-month="12"] .calendar-bells {
-    animation: calendar-bell-sway 1.35s ease-in-out 1;
-  }
-}
-@keyframes calendar-bell-sway {
-  0%, 100% { transform: rotate(0deg); }
-  28% { transform: rotate(7deg); }
-  68% { transform: rotate(-4deg); }
+
+#calendar:has([data-month="12"]) .calendar-cell { font-size: clamp(.96rem, 2vw, 1.4rem); }
+#calendar:has([data-month="12"]) .calendar-frame #calendar-month { color: #48331e; }
+@media (max-width:600px) {
+  #calendar .calendar-heading[data-month="12"] { position: relative; display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: .25rem; }
+  .calendar-heading[data-month="12"] h2 { font-size: 1.35rem; }
+  .calendar-heading[data-month="12"] .actions { justify-self: end; gap: .25rem; }
+  .calendar-heading[data-month="12"] .actions button { min-height: 36px; padding: .22rem .45rem; }
+  #calendar:has([data-month="12"]) #calendar-month::before, #calendar:has([data-month="12"]) #calendar-month::after { content: '❧' / ''; }
 }
