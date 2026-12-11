@@ -198,7 +198,6 @@ async function showSession(authUser) {
   bookingTab.disabled = !rights.booking;
   bookingTab.title = rights.booking ? '' : 'บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า';
   byId('show-calendar').disabled = !rights.booking;
-  byId('booking-lock').hidden = rights.booking;
   if (!admin) showStudentAccess(rights);
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
