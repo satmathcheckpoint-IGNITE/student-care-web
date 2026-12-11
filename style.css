@@ -519,33 +519,30 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 }
 #calendar .calendar-heading[data-month="12"] {
   min-height: clamp(10rem, 20vw, 17rem);
-  padding: 1.6rem clamp(.85rem, 4vw, 3rem) 2.9rem;
-  background: url("december-forest.webp") center 50% / cover, linear-gradient(110deg,#0c322a,#185341 57%,#10372e);
+  padding: 2.9rem clamp(1rem, 4vw, 3rem) 1.2rem;
+  background: url("storybook-forest.webp") center bottom / 100% 100% no-repeat, linear-gradient(110deg,#0c322a,#185341 57%,#10372e);
   border: 3px double #e6cd8b;
   box-shadow: 0 3px 10px #56401926;
 }
 .calendar-heading[data-month="12"] .season-art { visibility: hidden; }
-.calendar-heading[data-month="12"] h2 { color: #fff2cb; font-size: clamp(1.55rem, 3.3vw, 2.45rem); text-shadow: 0 2px 9px #071c15; }
+.calendar-heading[data-month="12"] h2 { color: #fff2cb; font-size: clamp(1.65rem, 4vw, 3.4rem); text-shadow: 0 2px 9px #071c15; }
 .calendar-heading[data-month="12"] .calendar-season, .calendar-heading[data-month="12"]::before { display: none; }
+.calendar-heading[data-month="12"] .actions { position: relative; z-index: 1; }
 .calendar-heading[data-month="12"] .actions button { background: #fff7e5; border: 3px double #b89b60; color: #692b29; }
 .calendar-heading[data-month="12"] .reindeer-track {
-  display: block; position: absolute; bottom: .2rem; inset-inline: 0; height: 2.85rem;
+  display: block; position: absolute; bottom: 5%; left: 24%; width: 32%; height: 82%; pointer-events: none;
   pointer-events: none; overflow: hidden;
 }
-.reindeer-herd { position: absolute; right: 0; width: 100%; display: flex; gap: .22rem; justify-content: flex-end;
-  animation: christmas-crossing 13s linear infinite; }
-.reindeer-herd i { display: block; width: 3.8rem; height: 2.55rem; background: url("reindeer-gold.svg") center / contain no-repeat; filter: drop-shadow(0 1px 2px #152016); animation: christmas-bound .85s ease-in-out infinite alternate; }
-.reindeer-herd i + i { width: 2.85rem; height: 1.95rem; align-self: end; animation-delay: -.48s; }
-@keyframes christmas-crossing { from { transform: translateX(7rem); } to { transform: translateX(-100%); } }
-@keyframes christmas-bound { to { transform: translateY(-.25rem) rotate(-5deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .reindeer-herd, .reindeer-herd i { animation: none; }
-  .reindeer-herd { right: 18%; }
-}
-#calendar:has([data-month="12"]) #calendar-month { text-align: center; color: #805d26; font-size: clamp(1.25rem,3vw,1.7rem); }
+.reindeer-herd { position: absolute; bottom: 0; width: 57%; height: 94%; left: 0; animation: christmas-crossing 18s linear infinite alternate; }
+.reindeer-herd i { display: block; height: 100%; background: url("storybook-fawn.svg") center bottom / contain no-repeat; animation: deer-turn 36s steps(1,end) infinite; }
+@keyframes christmas-crossing { from { transform: translateX(73%); } to { transform: translateX(0); } }
+@keyframes deer-turn { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@media (prefers-reduced-motion: reduce) { .reindeer-herd,.reindeer-herd i { animation: none; } }
+#calendar:has([data-month="12"]) #calendar-month { text-align: center; color: #4b341f; font-size: clamp(1.35rem,3.4vw,2.2rem); }
 #calendar:has([data-month="12"]) #calendar-month::before,
-#calendar:has([data-month="12"]) #calendar-month::after { content: "✦" / ""; padding: 0 .55em; color: #a58748; font-size: .6em; vertical-align: middle; }
-#calendar:has([data-month="12"]) .calendar-weekdays { color: #254e40; }
+#calendar:has([data-month="12"]) #calendar-month::after { content: "─ ❧ ─" / ""; padding: 0 .55em; color: #a58748; font-size: .6em; vertical-align: middle; }
+#calendar:has([data-month="12"]) .calendar-weekdays { color: #493820; }
+#calendar:has([data-month="12"]) .calendar-weekdays span { background: #f4e4c5; border-radius: 1rem; padding: .25rem 0; }
 #dashboard #calendar:has([data-month="12"]) .calendar-cell {
   background: linear-gradient(140deg,#fffdf6,#fbf1df);
   color: #662428; border: 1px solid #bdab82;
@@ -556,16 +553,17 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 #dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-pressed="true"] { color: white; background: linear-gradient(125deg,#651321,#9d2730,#69151e); box-shadow: inset 0 0 0 3px #741f27,inset 0 0 0 4px #cfb274; }
 #calendar:has([data-month="12"]) #calendar-day-details { background: #fff7e7; border: 3px double #ccb98e; }
 @media (max-width:600px) {
-  #calendar .calendar-heading[data-month="12"] { background-size: cover; background-position: 52% center; }
+  #calendar .calendar-heading[data-month="12"] { background-size: auto 100%; background-position: center bottom; min-height: 12rem; align-content: space-between; padding-top: 2.5rem; }
   .calendar-heading[data-month="12"] .season-art { display: none; }
+  .calendar-heading[data-month="12"] .reindeer-track { left: 46%; bottom: 28%; width: 41%; height: 57%; }
 }
 
 /* Gilded frame around the December date grid. */
 #calendar:has([data-month="12"]) .calendar-frame {
   --frame-gold: linear-gradient(126deg,#855a22,#edcf88 14%,#a17130 28%,#fff0bf 44%,#b38641 58%,#f1d593 77%,#93672b);
   position: relative;
-  margin-top: 1rem;
-  padding: clamp(.65rem, 2.4vw, 1.65rem);
+  margin-top: .4rem;
+  padding: clamp(.65rem, 3vw, 2.3rem);
   border: 3px solid transparent;
   border-radius: 16px;
   background: linear-gradient(150deg,#fffaf0,#fcf3df 65%,#fffaf0) padding-box, var(--frame-gold) border-box;
@@ -573,8 +571,8 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 }
 .calendar-frame .frame-corner { display: none; }
 #calendar:has([data-month="12"]) .frame-corner {
-  display: block; position: absolute; width: clamp(1.6rem,5vw,3.35rem); aspect-ratio: 1;
-  background: url("calendar-filigree.svg") center/contain no-repeat; pointer-events: none;
+  display: block; position: absolute; width: clamp(1.6rem,5vw,3.8rem); aspect-ratio: 1;
+  background: url("storybook-leaves.svg") center/contain no-repeat; pointer-events: none;
 }
 .frame-corner.tl { top: 4px; left: 4px; }
 .frame-corner.tr { top: 4px; right: 4px; transform: rotate(90deg); }
@@ -619,8 +617,8 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   display: block;
   position: absolute;
   top: 0;
-  right: clamp(.4rem, 2vw, 1.4rem);
-  width: clamp(2.8rem, 5.2vw, 4.2rem);
+  right: clamp(.25rem, 1.2vw, .85rem);
+  width: clamp(3.1rem, 6.2vw, 5.2rem);
   aspect-ratio: 100 / 88;
   background: url("calendar-gold-bells.svg") center / contain no-repeat;
   transform-origin: 51% 0;

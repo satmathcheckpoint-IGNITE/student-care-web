@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<style>.near,.far{transform-box:fill-box;transform-origin:50% 8%;animation:step 1.6s ease-in-out infinite alternate}.far{animation-direction:alternate-reverse}@keyframes step{from{transform:rotate(-12deg)}to{transform:rotate(13deg)}}@media(prefers-reduced-motion:reduce){.near,.far{animation:none}}</style>
+<defs><linearGradient id="coat" x2=".7" y2="1"><stop stop-color="#94522c"/><stop offset=".55" stop-color="#c58449"/><stop offset="1" stop-color="#e5b47b"/></linearGradient></defs>
+<g fill="none" stroke="#eec58c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M48 55Q32 42 30 15m4 17-10-7-4-8m12 7 4-11m5 33 5-13-2-10M52 52q9-11 13-21l-1-17m-2 23 11-9 5-12m-14 8 8-13M39 42 27 38"/></g>
+<g fill="#98653c"><path class="far" d="M83 101q-4 17-10 25l-8 18-5 4 8 1 11-20 11-17z"/><path class="near" d="m122 97 5 21-4 12 6 14 5 3-8 1-10-17 2-16-7-12z"/></g>
+<g fill="url(#coat)" stroke="#8c5939" stroke-width="1"><path class="near" d="m75 99 3 24-6 22-4 4 8 1 8-25 1-20z"/><path class="far" d="m118 101-8 20 9 11 7 15 7 1-8-20-6-10 8-15z"/>
+<path d="M20 64q12-4 19-14 8-10 18-3 14-11 25-8-7 14-21 18l9 15q8 9 25 8l21-2q10-1 18 6l12-8q1 12-9 16-3 19-18 22-21 3-38-3-12-4-18-16L48 70q-9 7-20 4-7-1-8-10Z"/></g>
+<path d="M21 66q11 4 23-3-7 13-18 8zM48 72q5 2 8-3l11 20q-7-1-11-7zM61 53q7-8 16-11-6 8-16 11z" fill="#f9e1b4"/>
+<path d="M21 62q-5 0-4 4t6 3q5-5-2-7Z" fill="#442e23"/><ellipse cx="41" cy="56" rx="3.3" ry="4" fill="#392a22"/><circle cx="40" cy="55" r="1.2" fill="white"/>
+<g fill="#fae3b7"><ellipse cx="90" cy="86" rx="3.1" ry="1.7"/><ellipse cx="100" cy="85" rx="3" ry="1.9"/><ellipse cx="112" cy="84" rx="3" ry="1.7"/><ellipse cx="122" cy="85" rx="2" ry="1.6"/><ellipse cx="95" cy="91" rx="2.3" ry="1.4"/><ellipse cx="106" cy="90" rx="3" ry="1.7"/><ellipse cx="116" cy="89" rx="2.7" ry="1.5"/></g></svg>
