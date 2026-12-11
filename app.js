@@ -234,13 +234,16 @@ async function showSession(authUser) {
     return;
   }
   const admin = data.role === 'admin';
-  currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  const nickname = authUser.user_metadata?.display_name;
+  const displayName = !admin && typeof nickname === 'string' && nickname.trim()
+    ? nickname.trim().slice(0, 100) : data.display_name;
+  currentUser = { ...data, display_name: displayName, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
   exams.setUser(currentUser);
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Checkpoint';
   byId('identity').classList.toggle('student-name', !admin);
-  byId('identity').textContent = data.display_name;
-  if (!admin) avatar.setUser(data, authUser.user_metadata?.checkpoint_avatar);
+  byId('identity').textContent = displayName;
+  if (!admin) avatar.setUser(currentUser, authUser.user_metadata?.checkpoint_avatar);
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');
   byId('booking-label').textContent = admin ? t('จองนัด') : t('นัดจอง');
@@ -311,18 +314,30 @@ function showAccessMode(register) {
 byId('show-login').addEventListener('click', () => showAccessMode(false));
 byId('show-register').addEventListener('click', () => showAccessMode(true));
 
+registerForm.addEventListener('input', () => {
+  registerForm.elements.display_name.setCustomValidity('');
+  registerForm.elements.confirm_password.setCustomValidity('');
+});
+
 registerForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const registration = event.currentTarget;
   const values = new FormData(registration);
-  const control = registration.querySelector('button');
+  const displayName = values.get('display_name').trim();
+  registration.elements.display_name.setCustomValidity(displayName ? '' : 'กรุณากรอกชื่อหรือชื่อเล่น');
+  registration.elements.confirm_password.setCustomValidity(
+    values.get('password') === values.get('confirm_password') ? '' : 'รหัสผ่านทั้งสองช่องไม่ตรงกัน'
+  );
+  if (!registration.reportValidity()) return;
+  const control = registration.querySelector('button[type="submit"]');
+  if (control.disabled) return;
   control.disabled = true;
   try {
     const { data, error } = await db.auth.signUp({
       email: values.get('email').trim(),
       password: values.get('password'),
       options: {
-        data: { student_code: values.get('student_code').trim() },
+        data: { student_code: values.get('student_code').trim(), display_name: displayName },
         emailRedirectTo: new URL('.', window.location.href).href,
       },
     });

@@ -37,10 +37,12 @@
           <button type="submit">เข้าสู่ระบบ</button>
         </form>
         <form id="register-form" hidden>
+          <label>ชื่อหรือชื่อเล่นที่แสดงบนโปรไฟล์<input name="display_name" type="text" autocomplete="nickname" maxlength="100" required></label>
           <label>รหัสนักเรียน<input name="student_code" autocomplete="off" maxlength="100" required></label>
           <label>อีเมลที่ลงทะเบียนเรียน<input name="email" type="email" autocomplete="username" required></label>
           <label>ตั้งรหัสผ่าน<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-          <button>สมัครบัญชี</button>
+          <label>ยืนยันรหัสผ่าน<input name="confirm_password" type="password" autocomplete="new-password" required></label>
+          <button type="submit">สมัครบัญชี</button>
         </form>
       </div>
     </section>
@@ -195,6 +197,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=60"></script>
+  <script type="module" src="app.js?v=61"></script>
 </body>
 </html>
