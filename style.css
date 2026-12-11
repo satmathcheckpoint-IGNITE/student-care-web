@@ -584,3 +584,31 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 #avatar-options label:focus-within { outline: 2px solid #286259; outline-offset: -2px; }
 #avatar-dialog .actions { justify-content: flex-end; }
 
+
+.calendar-mobile-scene { display: none; }
+@media (max-width: 600px) {
+  #calendar:has([data-month="12"]) .calendar-frame {
+    background: linear-gradient(#fcf3df,#fffaf0) padding-box, var(--frame-gold) border-box;
+  }
+  #calendar:has([data-month="12"]) .calendar-mobile-scene {
+    display: block;
+    position: absolute;
+    inset: 0;
+    container: mobile-scene / size;
+    pointer-events: none;
+  }
+  .calendar-mobile-scene::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* Fit the entire illustration, extending only its edge colors into any spare space. */
+    background: url("december-mobile.webp") center / contain no-repeat,
+                url("december-mobile-ends.webp") center / 100% 100% no-repeat;
+  }
+  @container mobile-scene (min-aspect-ratio: 3/4) {
+    .calendar-mobile-scene::before {
+      background-image: url("december-mobile.webp"), url("december-mobile-sides.webp");
+    }
+  }
+  #calendar:has([data-month="12"]) .calendar-grid-content { position: relative; }
+}
