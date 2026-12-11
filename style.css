@@ -460,7 +460,7 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 }
 
 .access-expiry { margin-block: -.35rem .85rem; font-size: .88rem; }
-.booking-subnav button:disabled { cursor: not-allowed; opacity: 1; background: #f2e7db; color: #6c544a; }
+.checkpoint-tabs #show-bookings:disabled { cursor: not-allowed; opacity: 1; background: #f2e7db; color: #6c544a; }
 #booking-lock { font-size: .78em; }
 .practice-badge { display: inline-block; min-width: 1.45em; padding: .08em .3em; border-radius: 1em; background: var(--lime); color: #291b0c; text-align: center; font-size: .82em; }
 

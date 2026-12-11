@@ -123,7 +123,7 @@ async function selectSection(section) {
   }
 }
 
-byId('show-bookings').addEventListener('click', () => selectSection(currentUser?.booking ? 'booking' : 'practice'));
+byId('show-bookings').addEventListener('click', () => selectSection('booking'));
 byId('show-calendar').addEventListener('click', () => selectSection('booking'));
 byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
 byId('show-practice').addEventListener('click', () => selectSection('practice'));
@@ -138,7 +138,7 @@ function showStudentAccess(access) {
   expiry.textContent = 'เข้าเว็บไซต์และดูข้อสอบเก่าได้ถึง ' + date(access.website_end) +
     (access.booking_end ? ' · จองนัดได้ถึง ' + date(access.booking_end) : '');
   expiry.hidden = !access.website_end;
-  exams.setPracticeCount(access.pending_practice);
+  exams.setPracticeCount(access.booking ? access.pending_practice : 0);
 }
 
 let viewVersion = 0;
@@ -188,14 +188,15 @@ async function showSession(authUser) {
     return;
   }
   const admin = data.role === 'admin';
-  currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   exams.setUser(currentUser);
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Check Point';
   byId('identity').textContent = data.display_name;
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');
   byId('booking-label').textContent = admin ? 'จองนัด' : 'นัดจอง';
-  bookingTab.title = rights.booking ? '' : 'สิทธิ์จองรอบถูกล็อก เปิดดูแบบฝึกของคุณได้';
+  bookingTab.disabled = !rights.booking;
+  bookingTab.title = rights.booking ? '' : 'บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า';
   byId('show-calendar').disabled = !rights.booking;
   byId('booking-lock').hidden = rights.booking;
   if (!admin) showStudentAccess(rights);
