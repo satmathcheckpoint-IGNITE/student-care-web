@@ -1,3 +1,4 @@
+import { createAvatarPicker } from './profile-avatar.js';
 import { t, dateFormatter, setLanguage } from './student-language.js';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar } from './calendar.js?v=19';
@@ -13,6 +14,7 @@ const dateFormat = dateFormatter({
   timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23',
 });
 let db;
+let avatar;
 let calendar;
 let operations;
 let exams;
@@ -175,6 +177,7 @@ languagePicker.addEventListener('change', () => {
   preference = languagePicker.value;
   try { localStorage.setItem('checkpoint-language', preference); } catch {}
   applyLanguage(true);
+  avatar.refreshLanguage();
   byId('booking-label').textContent = t('นัดจอง');
   byId('show-bookings').title = currentUser.booking ? '' : t('บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า');
   showStudentAccess(currentUser);
@@ -185,6 +188,7 @@ languagePicker.addEventListener('change', () => {
 let viewVersion = 0;
 async function showSession(authUser) {
   const version = ++viewVersion;
+  avatar.setUser(null);
   signedInUser = authUser || null;
   const userId = authUser?.id;
   applyLanguage(false);
@@ -236,6 +240,7 @@ async function showSession(authUser) {
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Checkpoint';
   byId('identity').classList.toggle('student-name', !admin);
   byId('identity').textContent = data.display_name;
+  if (!admin) avatar.setUser(data, authUser.user_metadata?.checkpoint_avatar);
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');
   byId('booking-label').textContent = admin ? t('จองนัด') : t('นัดจอง');
@@ -373,10 +378,12 @@ async function start() {
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     db = createClient(projectUrl, publishableKey);
+    avatar = createAvatarPicker(db);
     exams = createExams(db);
     operations = createOperations(db);
   calendar = createCalendar(db, slot => exams.open(slot));
-    db.auth.onAuthStateChange((event) => {
+    db.auth.onAuthStateChange((event, session) => {
+      if (event === 'USER_UPDATED' && session?.user.id === currentUser?.id) signedInUser = session.user;
       if (event === 'SIGNED_OUT' && signedInUser) {
         setTimeout(() => showSession(null), 0);
       }

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=66">
+  <link rel="stylesheet" href="style.css?v=67">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -54,7 +54,16 @@
     <section id="dashboard" hidden>
       <label hidden style="float:inline-end;width:auto"><select id="student-language" aria-label="ภาษา / Language"><option value="th" lang="th">TH · ไทย</option><option value="en" lang="en">EN · English</option></select></label>
       <h1 id="title"></h1>
-      <p id="identity" class="muted"></p>
+      <div class="profile-identity">
+        <button id="profile-avatar" type="button" hidden><span id="avatar-face" class="avatar-face" aria-hidden="true"></span><span class="avatar-edit" aria-hidden="true">✎</span></button>
+        <p id="identity" class="muted"></p>
+      </div>
+      <dialog id="avatar-dialog" aria-labelledby="avatar-title">
+        <h2 id="avatar-title"></h2>
+        <div id="avatar-options" role="radiogroup" aria-labelledby="avatar-title"></div>
+        <p id="avatar-notice" role="status"></p>
+        <div class="actions"><button type="button" class="secondary" id="avatar-cancel"></button><button type="button" id="avatar-save"></button></div>
+      </dialog>
       <p id="access-expiry" class="muted access-expiry" hidden></p>
       <nav class="checkpoint-tabs" aria-label="เมนูการเรียน" data-en-label="Student menu">
         <button id="show-bookings" type="button" aria-controls="calendar student-appointments exam-practice" aria-pressed="true"><span id="booking-label">จองนัด</span> <span id="booking-badge" class="practice-badge" hidden></span></button>
@@ -186,6 +195,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=59"></script>
+  <script type="module" src="app.js?v=60"></script>
 </body>
 </html>

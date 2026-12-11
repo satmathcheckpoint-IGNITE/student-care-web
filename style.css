@@ -612,3 +612,17 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   .calendar-heading[data-month="12"] .actions button { min-height: 36px; padding: .22rem .45rem; }
   #calendar:has([data-month="12"]) #calendar-month::before, #calendar:has([data-month="12"]) #calendar-month::after { content: '❧' / ''; }
 }
+
+.profile-identity { display: flex; align-items: center; gap: .8rem; }
+#profile-avatar { position: relative; background: transparent; padding: 0; border: 0; border-radius: 50%; }
+.avatar-face { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; color: #633d35; font-size: 1.8rem; font-weight: 700; line-height: 1; }
+.avatar-edit { position: absolute; right: -.15rem; bottom: -.1rem; display: grid; place-items: center; width: 1.2rem; height: 1.2rem; border: 2px solid white; border-radius: 50%; font-size: .7rem; color: white; background: #782328; }
+#avatar-dialog { width: min(23rem, calc(100% - 2rem)); padding: 1.3rem; border: 1px solid #ddcdb9; border-radius: 1rem; }
+#avatar-dialog::backdrop { background: #2d211d60; }
+#avatar-dialog h2 { margin: 0 0 1rem; }
+#avatar-options { display: grid; grid-template-columns: repeat(3,1fr); gap: .4rem; }
+#avatar-options label { position: relative; display: grid; justify-items: center; padding: .45rem .1rem; gap: .25rem; border: 2px solid transparent; border-radius: .7rem; font-size: .85rem; cursor: pointer; }
+#avatar-options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#avatar-options label:has(:checked) { border-color: #85333a; background: #fbf3e7; }
+#avatar-options label:focus-within { outline: 2px solid #286259; outline-offset: -2px; }
+#avatar-dialog .actions { justify-content: flex-end; }
