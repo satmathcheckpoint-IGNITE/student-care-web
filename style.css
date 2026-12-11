@@ -474,3 +474,5 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 .remember { display: flex; gap: .55rem; align-items: center; }
 .remember input { width: 1rem; min-height: 1rem; accent-color: #791b21; }
 .remember[hidden] { display: none; }
+
+#identity.student-name { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; line-height: 1.3; color: #781921; overflow-wrap: anywhere; margin-block: .4rem 1rem; }

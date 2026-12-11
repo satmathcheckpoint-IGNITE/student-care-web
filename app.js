@@ -1,6 +1,6 @@
 import { t, dateFormatter, setLanguage } from './student-language.js';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=13';
+import { createCalendar } from './calendar.js?v=14';
 import { createOperations } from './operations.js?v=2';
 import { createExams } from './exams.js?v=48';
 
@@ -233,7 +233,8 @@ async function showSession(authUser) {
   currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
   exams.setUser(currentUser);
-  byId('title').textContent = admin ? 'จัดการ Check Point' : 'CheckPoint';
+  byId('title').textContent = admin ? 'จัดการ Check Point' : 'Checkpoint';
+  byId('identity').classList.toggle('student-name', !admin);
   byId('identity').textContent = data.display_name;
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');

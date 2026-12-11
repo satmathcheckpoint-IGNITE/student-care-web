@@ -3,7 +3,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
 const monthLabel = dateFormatter({ timeZone: 'UTC', month: 'long', year: 'numeric' });
-const dayLabel = dateFormatter({ timeZone: 'UTC', weekday: 'long' });
+const dayLabel = dateFormatter({ timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const byId = (id) => document.getElementById(id);
 const modeLabels = { onsite: 'Onsite', online: 'Online' };
 
@@ -196,7 +196,7 @@ export function createCalendar(db, openExam) {
       const slots = slotsByDay.get(date);
       cell.type = 'button';
       const titles = slots ? [...new Set(slots.map(slot => slot.lesson_title))] : [];
-      cell.setAttribute('aria-label', dayLabel().format(date) + ' ' + dateText(iso)
+      cell.setAttribute('aria-label', dayLabel().format(date)
         + (titles.length ? ' ' + titles.join(', ') : ''));
       cell.setAttribute('aria-pressed', String(date === selectedDay));
       if (date === today) cell.setAttribute('aria-current', 'date');
@@ -223,7 +223,7 @@ export function createCalendar(db, openExam) {
     const date = selectedDay;
     const dateKey = new Date(date).toISOString().slice(0, 10);
     details.replaceChildren();
-    const heading = add(details, 'h4', dayLabel().format(date) + ' ' + dateText(dateKey));
+    const heading = add(details, 'h4', dayLabel().format(date));
     const slots = slotsByDay.get(date) || [];
     if (!slots.length) add(details, 'p', t('ไม่มีรอบจองในวันนี้')).className = 'muted';
     const summary = slots[0];
