@@ -199,7 +199,7 @@ async function showSession(authUser) {
   const admin = data.role === 'admin';
   currentUser = { ...data, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   exams.setUser(currentUser);
-  byId('title').textContent = admin ? 'จัดการ Check Point' : 'Check Point';
+  byId('title').textContent = admin ? 'จัดการ Check Point' : 'CheckPoint';
   byId('identity').textContent = data.display_name;
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');
