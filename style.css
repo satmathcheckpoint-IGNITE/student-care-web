@@ -613,3 +613,26 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 @media (prefers-reduced-motion: reduce) {
   .calendar-gold-trace { visibility: hidden; }
 }
+
+.calendar-bells { display: none; }
+.calendar-heading[data-month="12"] .calendar-bells {
+  display: block;
+  position: absolute;
+  top: 0;
+  right: clamp(.4rem, 2vw, 1.4rem);
+  width: clamp(2.8rem, 5.2vw, 4.2rem);
+  aspect-ratio: 100 / 88;
+  background: url("calendar-gold-bells.svg") center / contain no-repeat;
+  transform-origin: 51% 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .calendar-heading[data-month="12"] .calendar-bells {
+    animation: calendar-bell-sway 1.35s ease-in-out 1;
+  }
+}
+@keyframes calendar-bell-sway {
+  0%, 100% { transform: rotate(0deg); }
+  28% { transform: rotate(7deg); }
+  68% { transform: rotate(-4deg); }
+}
